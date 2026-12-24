@@ -2,6 +2,7 @@
 
 ## 0.3.1
 
+- A felület alapértelmezetten angol. A beállításokban magyarra válthatsz, és a program újraindítás után is megjegyzi a választást.
 - Előadó és album szerinti rendezéskor a gyűjtőmappában is az album előadója alapján kerülnek közös mappába a közreműködős számok és a borító.
 - Optimalizáláskor az azonos célnevű, azonos tartalmú fájlokból egy példány marad.
 - Az eltérő változatokba belehallgathatsz, majd megtarthatsz egyet vagy külön néven mindegyiket. A törlendő forrásokat jóváhagyás előtt ellenőrizheted.

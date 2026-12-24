@@ -1,3 +1,4 @@
+import { tr, message, setLanguage, locale } from "./i18n.js";
 import { camelot } from "./lib/camelot.js";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
@@ -67,18 +68,18 @@ import { Grid } from "./components/Grid.jsx";
 import { Wizard } from "./wizard/Wizard.jsx";
 
 const api = () => window.go.main.Desktop;
-const shortcuts = [
-  ["↑ ↓", "Mozgás"],
-  ["PgUp / PgDn", "Lapozás"],
-  ["Enter", "Megnyitás vagy ugrás"],
-  ["Backspace", "Szülőmappa"],
-  ["S", "Keresés"],
-  ["Tab", "Fülváltás"],
-  ["I", "Kijelölt zenefájl letöltése"],
-  ["Shift + I", "Összes letöltése"],
-  ["M", "Címkék"],
-  ["F", "Fájlok megjelenítése"],
-  ["D", "Mappaválasztó"],
+const shortcuts = () => [
+  ["↑ ↓", tr("Mozgás")],
+  ["PgUp / PgDn", tr("Lapozás")],
+  ["Enter", tr("Megnyitás vagy ugrás")],
+  ["Backspace", tr("Szülőmappa")],
+  ["S", tr("Keresés")],
+  ["Tab", tr("Fülváltás")],
+  ["I", tr("Kijelölt zenefájl letöltése")],
+  ["Shift + I", tr("Összes letöltése")],
+  ["M", tr("Címkék")],
+  ["F", tr("Fájlok megjelenítése")],
+  ["D", tr("Mappaválasztó")],
 ];
 export function App() {
   const [previous, setPrevious] = useState(""),
@@ -112,7 +113,7 @@ export function App() {
     api()
       .Previous()
       .then(setPrevious)
-      .catch((e) => setNotice(String(e)));
+      .catch((e) => setNotice(message(String(e))));
   }, []);
   const [updateVersion, setUpdateVersion] = useState("");
   const [updateRevision, recheckUpdates] = useState(0);
@@ -124,7 +125,7 @@ export function App() {
       .then((version) => {
         if (active) setUpdateVersion(version);
       })
-      .catch((error) => console.warn("Frissítés ellenőrzése", error));
+      .catch((error) => console.warn(tr("Frissítés ellenőrzése"), error));
     return () => {
       active = false;
     };
@@ -152,7 +153,7 @@ export function App() {
         if (active) setSpotify({ link, tracks });
       })
       .catch((error) => {
-        if (active) setSpotify({ link, error: String(error) });
+        if (active) setSpotify({ link, error: message(String(error)) });
       });
     return () => {
       active = false;
@@ -174,7 +175,7 @@ export function App() {
   function linkActions(entry) {
     const actions = [
       [
-        "Keresés a katalógusban",
+        tr("Keresés a katalógusban"),
         Search,
         () => {
           const text = spotifySearchQuery(entry.remoteTrack ?? entry);
@@ -183,17 +184,19 @@ export function App() {
         },
       ],
       [
-        entry.remoteTrack ? "Párosítás szerkesztése" : "Összekapcsolás",
+        entry.remoteTrack ? tr("Párosítás szerkesztése") : tr("Összekapcsolás"),
         Link2,
         () => setPairing(entry),
       ],
     ];
     if (entry.remoteTrack)
       actions.push([
-        "Összekapcsolás feloldása",
+        tr("Összekapcsolás feloldása"),
         Unlink,
         () =>
-          saveLinks(entry.remoteTrack, []).catch((e) => setNotice(String(e))),
+          saveLinks(entry.remoteTrack, []).catch((e) =>
+            setNotice(message(String(e))),
+          ),
       ]);
     return actions;
   }
@@ -223,14 +226,14 @@ export function App() {
         await changePlaylist(action, playlistID, trackPath(target), entry.ID);
       select(entry.ID);
     } catch (error) {
-      setNotice(String(error));
+      setNotice(message(String(error)));
     }
   }
   async function removeTrack(path) {
     try {
       await changePlaylist("remove", playlistID, path);
     } catch (error) {
-      setNotice(String(error));
+      setNotice(message(String(error)));
     }
   }
   const details = tab === "details";
@@ -291,7 +294,7 @@ export function App() {
           applyLocalDetails(lib.rows, data);
           setRevision((r) => r + 1);
         } catch (error) {
-          if (!cancelled) setNotice(String(error));
+          if (!cancelled) setNotice(message(String(error)));
           break;
         }
       }
@@ -327,6 +330,7 @@ export function App() {
     available,
     results,
     hits,
+    locale,
     files,
     sort,
     musicFields.includes(sort[0]) ||
@@ -382,7 +386,7 @@ export function App() {
       setEditing(null);
       return;
     }
-    setBusy("Átnevezés…");
+    setBusy(tr("Átnevezés…"));
     setNotice("");
     try {
       const warning = await api().Rename(entry.ID, name);
@@ -391,9 +395,9 @@ export function App() {
         .slice(1)
         .map((row) => row.Name)
         .join("/");
-      await open("refresh", warning, target, name);
+      await open("refresh", message(warning), target, name);
     } catch (error) {
-      setNotice(String(error));
+      setNotice(message(String(error)));
     } finally {
       setBusy("");
     }
@@ -402,12 +406,14 @@ export function App() {
     try {
       await api().ExploreFolder(entry.ID);
     } catch (e) {
-      setNotice("A mappa megnyitása nem sikerült: " + String(e));
+      setNotice(
+        tr("A mappa megnyitása nem sikerült:") + " " + message(String(e)),
+      );
     }
   }
   async function removeFolder(ids) {
     if (busy) return;
-    setBusy("Mappák ellenőrzése…");
+    setBusy(tr("Mappák ellenőrzése…"));
     const target = path
       .slice(1)
       .map((row) => row.Name)
@@ -415,10 +421,18 @@ export function App() {
     try {
       const deleted = await api().DeleteFolders(ids);
       if (deleted) {
-        await open("refresh", "Törölt mappák: " + count(deleted), target);
+        await open(
+          "refresh",
+          tr("Törölt mappák:") + " " + count(deleted),
+          target,
+        );
       }
     } catch (error) {
-      await open("refresh", "A törlés nem sikerült: " + String(error), target);
+      await open(
+        "refresh",
+        tr("A törlés nem sikerült:") + " " + message(String(error)),
+        target,
+      );
     } finally {
       setBusy("");
     }
@@ -434,7 +448,7 @@ export function App() {
     setExpanded(s);
     setFolder(id);
     setTab("folders");
-    setNotice(entry.Problem);
+    setNotice(message(entry.Problem));
     if (focus != null) setSelected((prev) => ({ ...prev, [id]: [focus] }));
   }
   function closeDetails() {
@@ -450,7 +464,9 @@ export function App() {
       entry.Optimized = enabled;
       setRevision((n) => n + 1);
     } catch (error) {
-      setNotice("A mappajelölés mentése sikertelen: " + String(error));
+      setNotice(
+        tr("A mappajelölés mentése sikertelen:") + " " + message(String(error)),
+      );
     }
   }
   const [track, setTrack] = useState(null);
@@ -460,7 +476,7 @@ export function App() {
     setTrack(null);
     api()
       .StopPlayback()
-      .catch((e) => setNotice(String(e)));
+      .catch((e) => setNotice(message(String(e))));
   }
   async function playTrack(row, audition = false) {
     const entry = playable(row);
@@ -479,14 +495,14 @@ export function App() {
       setTrack({ entry: row, audition, key, info });
     } catch (error) {
       if (key === playbackRequest.current)
-        setTrack({ entry: row, audition, key, error: String(error) });
+        setTrack({ entry: row, audition, key, error: message(String(error)) });
     }
   }
   async function inspect(entry) {
     if (entry.Spotify) return;
     entry = entry.locals?.[0] ?? entry;
     if (entry.Dir) return activate(entry);
-    if (entry.Problem) return setNotice(entry.Problem);
+    if (entry.Problem) return setNotice(message(entry.Problem));
     const request = { entry, origin: details ? profile.origin : tab };
     setProfile(request);
     setTab("details");
@@ -504,7 +520,9 @@ export function App() {
       );
     } catch (error) {
       setProfile((current) =>
-        current === request ? { ...request, error: String(error) } : current,
+        current === request
+          ? { ...request, error: message(String(error)) }
+          : current,
       );
     }
   }
@@ -529,7 +547,9 @@ export function App() {
   }
   async function open(mode, summary = "", target = "", renamed = "") {
     if (busy) return;
-    setBusy(mode === "choose" ? "Mappaválasztás…" : "Katalógus beolvasása…");
+    setBusy(
+      mode === "choose" ? tr("Mappaválasztás…") : tr("Katalógus beolvasása…"),
+    );
     setNotice("");
     try {
       const data = await api().Open(mode);
@@ -539,7 +559,7 @@ export function App() {
         setLists(await api().Playlists());
       } catch (error) {
         setLists([]);
-        data.Warning = [data.Warning, String(error)]
+        data.Warning = [data.Warning, message(String(error))]
           .filter(Boolean)
           .join(" · ");
       }
@@ -561,9 +581,9 @@ export function App() {
       setQuery("");
       setInput("");
       if (!renamed) setFiles(true);
-      setNotice([summary, data.Warning].filter(Boolean).join(" · "));
+      setNotice([summary, message(data.Warning)].filter(Boolean).join(" · "));
     } catch (e) {
-      setNotice([summary, String(e)].filter(Boolean).join(" · "));
+      setNotice([summary, message(String(e))].filter(Boolean).join(" · "));
     } finally {
       setBusy("");
     }
@@ -576,7 +596,7 @@ export function App() {
         ? [item.locals?.[0] ?? item]
         : [];
     if (!tracks.length) {
-      setNotice("Nincs kijelölt zenefájl.");
+      setNotice(tr("Nincs kijelölt zenefájl."));
       return;
     }
     let failures = 0,
@@ -585,7 +605,7 @@ export function App() {
     stop.current = false;
     setMusic(true);
     setNotice("");
-    setBusy("Letöltés · 0 / " + tracks.length);
+    setBusy(tr("Letöltés · 0 /") + " " + tracks.length);
     try {
       const limit = all ? await api().DownloadLimit() : 1;
       await processTracks(
@@ -603,22 +623,27 @@ export function App() {
             failures++;
           }
           done++;
-          setBusy("Letöltés · " + done + " / " + tracks.length);
+          setBusy(tr("Letöltés ·") + " " + done + " / " + tracks.length);
         },
       );
     } catch (error) {
-      setNotice(String(error));
+      setNotice(message(String(error)));
       return;
     } finally {
       setBusy("");
     }
     setRevision((v) => v + 1);
     setNotice(
-      "Feldolgozva: " +
+      tr("Feldolgozva:") +
+        " " +
         done +
-        " · Adatokkal: " +
+        " · " +
+        tr("Adatokkal:") +
+        " " +
         found +
-        " · Hiba: " +
+        " · " +
+        tr("Hiba:") +
+        " " +
         failures,
     );
   }
@@ -743,11 +768,11 @@ export function App() {
   async function installUpdate() {
     if (busy) return;
     setNotice("");
-    setBusy("Frissítés letöltése és a telepítő indítása…");
+    setBusy(tr("Frissítés letöltése és a telepítő indítása…"));
     try {
       await api().InstallUpdate();
     } catch (error) {
-      setNotice(String(error));
+      setNotice(message(String(error)));
       setBusy("");
     }
   }
@@ -756,7 +781,7 @@ export function App() {
       {updateVersion && (
         <IconButton
           icon={ArrowUpCircle}
-          label={`Frissítés érhető el (${updateVersion}) – Telepítő letöltése és indítása`}
+          label={`${tr("Frissítés érhető el (")}${updateVersion}${tr(") – Telepítő letöltése és indítása")}`}
           style={{ color: "var(--accent)" }}
           disabled={!!busy}
           onClick={installUpdate}
@@ -764,7 +789,7 @@ export function App() {
       )}
       <IconButton
         icon={SettingsIcon}
-        label="Beállítások"
+        label={tr("Beállítások")}
         onClick={() => setMenu("settings")}
       />
     </div>
@@ -772,7 +797,7 @@ export function App() {
   const theme = (
     <IconButton
       icon={light ? Moon : Sun}
-      label="Téma váltása"
+      label={tr("Téma váltása")}
       onClick={() => setLight(!light)}
     />
   );
@@ -793,7 +818,7 @@ export function App() {
               <input
                 ref={searchRef}
                 value={input}
-                placeholder="Fájlok, mappák és címkék keresése…"
+                placeholder={tr("Fájlok, mappák és címkék keresése…")}
                 onChange={(e) => {
                   setInput(e.target.value);
                   search(e.target.value);
@@ -802,7 +827,7 @@ export function App() {
               {input ? (
                 <IconButton
                   icon={X}
-                  label="Törlés"
+                  label={tr("Keresés törlése")}
                   onClick={() => {
                     setInput("");
                     setQuery("");
@@ -816,14 +841,14 @@ export function App() {
             <div className="flex items-center gap-2">
               <IconButton
                 icon={Keyboard}
-                label="Billentyűparancsok"
+                label={tr("Billentyűparancsok")}
                 onClick={() => setMenu("keys")}
               />
               {settingsButton}
               {theme}
               <button className="primary" onClick={() => open("choose")}>
                 <FolderOpen />
-                Mappa választása
+                {tr("Mappa választása")}
               </button>
             </div>
           </header>
@@ -832,7 +857,7 @@ export function App() {
               <div
                 className="side-tabs"
                 role="tablist"
-                aria-label="Oldalsáv nézete"
+                aria-label={tr("Oldalsáv nézete")}
               >
                 <button
                   role="tab"
@@ -840,7 +865,7 @@ export function App() {
                   className={panel === "library" ? "on" : ""}
                   onClick={() => setPanel("library")}
                 >
-                  Könyvtár
+                  {tr("Könyvtár")}
                 </button>
                 <button
                   role="tab"
@@ -848,7 +873,7 @@ export function App() {
                   className={panel === "lists" ? "on" : ""}
                   onClick={() => setPanel("lists")}
                 >
-                  Lejátszási listák
+                  {tr("Lejátszási listák")}
                 </button>
               </div>
               {panel === "lists" ? (
@@ -863,10 +888,10 @@ export function App() {
               ) : (
                 <>
                   <div className="section">
-                    <span>KÖNYVTÁR</span>
+                    <span>{tr("KÖNYVTÁR")}</span>
                     <IconButton
                       icon={RefreshCw}
-                      label="Újraolvasás"
+                      label={tr("Újraolvasás")}
                       onClick={() => open("refresh")}
                     />
                   </div>
@@ -899,7 +924,7 @@ export function App() {
                 <div className="tab-list">
                   <IconButton
                     icon={PanelLeft}
-                    label="Oldalsáv"
+                    label={tr("Oldalsáv")}
                     onClick={() => setSide(!side)}
                   />
                   <button
@@ -907,14 +932,14 @@ export function App() {
                     onClick={() => setTab("folders")}
                   >
                     <FolderTree />
-                    Mappák
+                    {tr("Mappák")}
                   </button>
                   <button
                     className={results ? "active" : ""}
                     onClick={() => setTab("results")}
                   >
                     <Search />
-                    Találatok <b>{hits.length}</b>
+                    {tr("Találatok")} <b>{hits.length}</b>
                   </button>
                   {selectedList && (
                     <button
@@ -934,7 +959,7 @@ export function App() {
                       title={profile.entry.Name}
                       onClick={() => setTab("details")}
                     >
-                      Részletek{" "}
+                      {tr("Részletek")}{" "}
                       <span className="details-filename">
                         {profile.entry.Name}
                       </span>
@@ -954,7 +979,7 @@ export function App() {
                     setTab("wizard");
                   }}
                 >
-                  <WandSparkles /> Optimalizáció
+                  <WandSparkles /> {tr("Optimalizáció")}
                 </button>
               </div>
               {wizardOpen && (
@@ -977,15 +1002,21 @@ export function App() {
                     setProfile(null);
                     setTab("folders");
                     const summary =
-                      "Áthelyezve: " +
+                      tr("Áthelyezve:") +
+                      " " +
                       count(result.Moved) +
-                      " fájl" +
+                      (" " + tr("fájl", result.Moved)) +
                       (result.Error
-                        ? " · A művelet leállt. " + result.Error
+                        ? " " +
+                          tr("· A művelet leállt.") +
+                          " " +
+                          message(result.Error)
                         : "");
                     await open(
                       "refresh",
-                      [summary, result.Warning].filter(Boolean).join(" · "),
+                      [summary, message(result.Warning)]
+                        .filter(Boolean)
+                        .join(" · "),
                       result.Folder,
                     );
                   }}
@@ -995,7 +1026,7 @@ export function App() {
                     if (saved?.Saved)
                       await open(
                         "refresh",
-                        "Módosított fájlok: " + count(saved.Saved),
+                        tr("Módosított fájlok:") + " " + count(saved.Saved),
                         path
                           .slice(1)
                           .map((row) => row.Name)
@@ -1013,7 +1044,9 @@ export function App() {
                       await api().OpenContainingFolder(profile.entry.ID);
                     } catch (error) {
                       setNotice(
-                        "A mappa megnyitása nem sikerült: " + String(error),
+                        tr("A mappa megnyitása nem sikerült:") +
+                          " " +
+                          message(String(error)),
                       );
                     }
                   }}
@@ -1028,7 +1061,7 @@ export function App() {
                       <IconButton
                         icon={results || playingList ? ArrowLeft : ArrowUp}
                         disabled={!playingList && !results && !folder}
-                        label="Vissza"
+                        label={tr("Vissza")}
                         onClick={up}
                       />
                       {playingList ? (
@@ -1039,7 +1072,11 @@ export function App() {
                           >
                             {selectedList.Name} ·{" "}
                             {selectedList.Tracks.length + (remote?.length ?? 0)}{" "}
-                            szám
+                            {tr(
+                              "szám",
+                              selectedList.Tracks.length +
+                                (remote?.length ?? 0),
+                            )}
                           </strong>
                           <SpotifyLink
                             key={selectedList.ID}
@@ -1049,8 +1086,8 @@ export function App() {
                         </>
                       ) : results ? (
                         <strong>
-                          {query ? "„" + query + "”" : "Keresés"} ·{" "}
-                          {hits.length} találat
+                          {query ? tr("„") + query + "”" : tr("Keresés")} ·{" "}
+                          {hits.length} {tr("találat", hits.length)}
                         </strong>
                       ) : (
                         path.map((e) => (
@@ -1074,7 +1111,7 @@ export function App() {
                         {spotify.loading ? (
                           <>
                             <LoaderCircle className="animate-spin" />
-                            Spotify-számok betöltése…
+                            {tr("Spotify-számok betöltése…")}
                           </>
                         ) : (
                           <>
@@ -1082,10 +1119,10 @@ export function App() {
                             <button
                               onClick={() => refreshSpotify((n) => n + 1)}
                             >
-                              Újra
+                              {tr("Újra")}
                             </button>
                             <button onClick={() => setMenu("settings")}>
-                              Beállítások
+                              {tr("Beállítások")}
                             </button>
                           </>
                         )}
@@ -1094,14 +1131,17 @@ export function App() {
                   {playingList && missing.length > 0 && (
                     <details className="playlist-missing">
                       <summary>
-                        {missing.length} szám nem érhető el ebben a
-                        gyűjteményben
+                        {missing.length}{" "}
+                        {tr(
+                          "szám nem érhető el ebben a gyűjteményben",
+                          missing.length,
+                        )}
                       </summary>
                       {missing.map((path) => (
                         <div key={path} className="flex items-center gap-2">
                           <IconButton
                             icon={ListMinus}
-                            label={"Eltávolítás a listáról: " + path}
+                            label={tr("Eltávolítás a listáról:") + " " + path}
                             onClick={() => removeTrack(path)}
                           />
                           <span className="truncate" title={path}>
@@ -1122,8 +1162,8 @@ export function App() {
                         <Filter aria-hidden="true" />
                         <input
                           type="search"
-                          aria-label="Szűrés az aktuális mappában"
-                          placeholder="Szűrés a mappában…"
+                          aria-label={tr("Szűrés az aktuális mappában")}
+                          placeholder={tr("Szűrés a mappában…")}
                           value={folderQuery}
                           onChange={(event) =>
                             setFolderQuery(event.target.value)
@@ -1138,10 +1178,12 @@ export function App() {
                             setHideOptimized(event.target.checked)
                           }
                         />
-                        Optimalizált mappák szűrése
+                        {tr("Optimalizált mappák szűrése")}
                       </label>
                       {(filtering || filterText) && (
-                        <span aria-live="polite">{hiddenCount} rejtve</span>
+                        <span aria-live="polite">
+                          {hiddenCount} {tr("rejtve")}
+                        </span>
                       )}
                     </div>
                   )}
@@ -1150,7 +1192,9 @@ export function App() {
                   >
                     {playingList ? (
                       <span className="playlist-hint">
-                        A sorrend módosításához húzd a számot a kívánt helyre.
+                        {tr(
+                          "A sorrend módosításához húzd a számot a kívánt helyre.",
+                        )}
                       </span>
                     ) : (
                       <button
@@ -1159,44 +1203,51 @@ export function App() {
                         onClick={() => setMusic(!music)}
                       >
                         <Tags />
-                        Címkék<kbd>M</kbd>
+                        {tr("Címkék")}
+                        <kbd>M</kbd>
                       </button>
                     )}
                     <button
                       disabled={!item?.Audio}
-                      title="A kijelölt zenefájl letöltése és címkéinek beolvasása"
+                      title={tr(
+                        "A kijelölt zenefájl letöltése és címkéinek beolvasása",
+                      )}
                       onClick={() => tags(false)}
                     >
                       <Download />
-                      Letöltés<kbd>I</kbd>
+                      {tr("Letöltés")}
+                      <kbd>I</kbd>
                     </button>
                     <IconButton
                       icon={ListPlus}
-                      label="Hozzáadás lejátszási listához"
+                      label={tr("Hozzáadás lejátszási listához")}
                       disabled={!item?.Audio}
                       onClick={() => setPicker(item)}
                     />
                     {playingList && (
                       <IconButton
                         icon={ListMinus}
-                        label="Eltávolítás a listáról"
+                        label={tr("Eltávolítás a listáról")}
                         disabled={!item?.Audio}
                         onClick={() => removeTrack(trackPath(item))}
                       />
                     )}
                     {!results && !playingList && (
                       <button
-                        title="Az aktuális mappa összes támogatott zenefájljának letöltése"
+                        title={tr(
+                          "Az aktuális mappa összes támogatott zenefájljának letöltése",
+                        )}
                         disabled={!dir.children.some((e) => e.Audio)}
                         onClick={() => tags(true)}
                       >
                         <Download />
-                        Összes letöltése<kbd>Shift I</kbd>
+                        {tr("Összes letöltése")}
+                        <kbd>Shift I</kbd>
                       </button>
                     )}
                     {!playingList && (
                       <IconButton
-                        label="Oszlopok"
+                        label={tr("Oszlopok")}
                         icon={Columns3}
                         onClick={() => setMenu("columns")}
                         className={results ? "ml-auto" : ""}
@@ -1239,17 +1290,20 @@ export function App() {
             </section>
           </main>
           <footer>
-            <span className="dot" /> {count(lib.folders)} mappa <em />{" "}
-            {count(lib.files)} fájl <em /> {size(lib.bytes)}{" "}
+            <span className="dot" /> {count(lib.folders)}{" "}
+            {tr("mappa", lib.folders)} <em /> {count(lib.files)}{" "}
+            {tr("fájl", lib.files)} <em /> {size(lib.bytes)}{" "}
             {!wizard && !details && (
               <>
                 <span
                   className="ml-auto truncate"
-                  title={multiple ? undefined : item?.Problem || item?.Name}
+                  title={
+                    multiple ? undefined : message(item?.Problem) || item?.Name
+                  }
                 >
                   {multiple
-                    ? count(selectedIds.size) + " mappa kijelölve"
-                    : item?.Problem || item?.Name}
+                    ? count(selectedIds.size) + (" " + tr("mappa kijelölve"))
+                    : message(item?.Problem) || item?.Name}
                 </span>
                 <em />
                 {index + 1} / {rows.length}
@@ -1265,13 +1319,13 @@ export function App() {
           close={() => setPicker(null)}
           add={async (list) => {
             await changePlaylist("add", list.ID, "", picker.ID);
-            setNotice("Hozzáadva: " + list.Name);
+            setNotice(tr("Hozzáadva:") + " " + list.Name);
           }}
           create={async (name) => {
             await changePlaylist("create", "", name, picker.ID);
             setPanel("lists");
             setSide(true);
-            setNotice("Hozzáadva: " + name);
+            setNotice(tr("Hozzáadva:") + " " + name);
           }}
           remove={
             playingList
@@ -1300,11 +1354,17 @@ export function App() {
                       ? linkActions(context.entry)
                       : []),
                     ...(playable(context.entry)
-                      ? [["Lejátszás", Play, () => playTrack(context.entry)]]
+                      ? [
+                          [
+                            tr("Lejátszás"),
+                            Play,
+                            () => playTrack(context.entry),
+                          ],
+                        ]
                       : []),
-                    ["Részletek", Info, () => inspect(context.entry)],
+                    [tr("Részletek"), Info, () => inspect(context.entry)],
                     [
-                      "Hozzáadás listához",
+                      tr("Hozzáadás listához"),
                       ListPlus,
                       () => setPicker(context.entry),
                     ],
@@ -1336,7 +1396,10 @@ export function App() {
         <Settings
           desktop={api()}
           close={() => setMenu("")}
-          onSaved={() => recheckUpdates((n) => n + 1)}
+          onSaved={(language) => {
+            setLanguage(language);
+            recheckUpdates((n) => n + 1);
+          }}
           onSpotifyChange={() => refreshSpotify((n) => n + 1)}
         />
       )}
@@ -1345,16 +1408,18 @@ export function App() {
           <div className="dialog" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
               <h2>
-                {menu === "keys" ? "Billentyűparancsok" : "Látható oszlopok"}
+                {menu === "keys"
+                  ? tr("Billentyűparancsok")
+                  : tr("Látható oszlopok")}
               </h2>
               <IconButton
                 icon={X}
-                label="Bezárás"
+                label={tr("Bezárás")}
                 onClick={() => setMenu("")}
               />
             </div>
             {menu === "keys"
-              ? shortcuts.map(([key, label]) => (
+              ? shortcuts().map(([key, label]) => (
                   <p key={key}>
                     {label}
                     <kbd>{key}</kbd>
@@ -1380,7 +1445,7 @@ export function App() {
                           );
                         }}
                       />
-                      {columns[k][0]}
+                      {tr(columns[k][0])}
                     </label>
                   ))}
           </div>
@@ -1391,8 +1456,10 @@ export function App() {
           <div className="dialog flex items-center gap-3">
             <LoaderCircle className="animate-spin" />
             <span className="truncate">{busy}</span>
-            {busy.startsWith("Letöltés · ") && !wizard && (
-              <button onClick={() => (stop.current = true)}>Leállítás</button>
+            {busy.startsWith(tr("Letöltés ·") + " ") && !wizard && (
+              <button onClick={() => (stop.current = true)}>
+                {tr("Leállítás")}
+              </button>
             )}
           </div>
         </div>
@@ -1400,7 +1467,11 @@ export function App() {
       {notice && (
         <div className="notice" role="status">
           {notice}
-          <IconButton icon={X} label="Bezárás" onClick={() => setNotice("")} />
+          <IconButton
+            icon={X}
+            label={tr("Bezárás")}
+            onClick={() => setNotice("")}
+          />
         </div>
       )}
     </div>

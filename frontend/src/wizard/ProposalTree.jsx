@@ -1,3 +1,4 @@
+import { tr, message, locale } from "../i18n.js";
 import React from "react";
 import { FolderOpen, FileMusic, File } from "lucide-react";
 import { count } from "../lib/format.js";
@@ -24,13 +25,16 @@ export function ProposalTree({ plan, root, choose }) {
   return (
     <>
       <p>
-        Áthelyezhető: {count(plan.Count)} · Változatlan: {count(skipped.length)}
-        <br />A fájlok csak elfogadáskor kerülnek az új helyükre.
+        {tr("Áthelyezhető:")} {count(plan.Count)} {tr("· Változatlan:")}{" "}
+        {count(skipped.length)}
+        <br />
+        {tr("A fájlok csak elfogadáskor kerülnek az új helyükre.")}
       </p>
       {!!plan.Removed?.length && (
         <details className="removals">
           <summary>
-            Áthelyezés után törlendő források ({count(plan.Removed.length)})
+            {tr("Áthelyezés után törlendő források (")}
+            {count(plan.Removed.length)})
           </summary>
           {plan.Removed.map((path) => (
             <div key={path}>{path}</div>
@@ -43,13 +47,15 @@ export function ProposalTree({ plan, root, choose }) {
           (choice, index) =>
             choice.Albums?.length > 1 && (
               <label key={choice.Folder} className="album-choice">
-                Kísérőfájlok célmappája ·{" "}
+                {tr("Kísérőfájlok célmappája ·")}{" "}
                 {choice.Folder === "." ? root : choice.Folder}
                 <select
                   value={choice.Albums.indexOf(choice.Selected)}
                   onChange={(e) => choose(index, Number(e.target.value))}
                 >
-                  <option value={-1}>Maradjanak a jelenlegi helyükön</option>
+                  <option value={-1}>
+                    {tr("Maradjanak a jelenlegi helyükön")}
+                  </option>
                   {choice.Albums.map((album, i) => (
                     <option key={album} value={i}>
                       {album === "." ? root : album}
@@ -68,14 +74,18 @@ export function ProposalTree({ plan, root, choose }) {
                     <ul key={album}>
                       {files
                         .sort((a, b) =>
-                          a.name.localeCompare(b.name, "hu", { numeric: true }),
+                          a.name.localeCompare(b.name, locale, {
+                            numeric: true,
+                          }),
                         )
                         .map((file) => (
                           <li key={file.source}>
                             {file.companion ? <File /> : <FileMusic />}
                             <div>
                               {file.name}
-                              <small>Jelenleg: {file.source}</small>
+                              <small>
+                                {tr("Jelenleg:")} {file.source}
+                              </small>
                             </div>
                           </li>
                         ))}
@@ -94,17 +104,24 @@ export function ProposalTree({ plan, root, choose }) {
             ))}
           </PreviewFolder>
         )}
-        {!plan.Items.length && <p>A kijelölt mappákban nincs fájl.</p>}
+        {!plan.Items.length && <p>{tr("A kijelölt mappákban nincs fájl.")}</p>}
         {skipped.length > 0 && (
           <details open={!plan.Count}>
-            <summary>Változatlanul marad ({count(skipped.length)})</summary>
+            <summary>
+              {tr("Változatlanul marad (")}
+              {count(skipped.length)})
+            </summary>
             <ul>
               {skipped.map((item) => (
                 <li key={item.Source}>
                   <div>
                     {item.Source}
-                    <small>{item.Reason}</small>
-                    {item.Target && <small>Cél: {item.Target}</small>}
+                    <small>{message(item.Reason)}</small>
+                    {item.Target && (
+                      <small>
+                        {tr("Cél:")} {item.Target}
+                      </small>
+                    )}
                   </div>
                 </li>
               ))}

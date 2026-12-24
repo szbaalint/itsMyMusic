@@ -1,3 +1,4 @@
+import { tr, message } from "../i18n.js";
 import { ConflictDialog } from "./ConflictDialog.jsx";
 import { setAvailability } from "../lib/catalog.js";
 import { X } from "lucide-react";
@@ -99,7 +100,7 @@ export function Wizard({
               groupByAlbum,
             ])
           )
-            setPreviewError(String(e));
+            setPreviewError(message(String(e)));
         } finally {
           setRefreshing(false);
         }
@@ -125,30 +126,30 @@ export function Wizard({
     desktop,
   ]);
 
-  async function run(message, action) {
+  async function run(progress, action) {
     if (pending) return;
     setError("");
     setPreviewError("");
     setPending(true);
-    setBusy(message);
+    setBusy(progress);
     try {
       await action();
     } catch (e) {
-      setError(String(e));
+      setError(message(String(e)));
     } finally {
       setBusy("");
       setPending(false);
     }
   }
   function next() {
-    run("Elérhetőség ellenőrzése…", async () => {
+    run(tr("Elérhetőség ellenőrzése…"), async () => {
       const files = await desktop.CloudFiles([...checked]);
       if (files.length) setCloudFiles(files);
       else await preview();
     });
   }
   async function preview() {
-    setBusy("Zenei címkék elemzése…");
+    setBusy(tr("Zenei címkék elemzése…"));
     const batch = await desktop.ReviewTags([...checked]);
     setReview(batch);
     setCloudFiles(null);
@@ -156,7 +157,7 @@ export function Wizard({
     setStep(2);
   }
   async function previewFolders() {
-    setBusy("Mappák újrarendezésének tervezése…");
+    setBusy(tr("Mappák újrarendezésének tervezése…"));
     setPlan(
       await desktop.PreviewFolders(
         [...checked],
@@ -180,11 +181,12 @@ export function Wizard({
     }
   }
   function advance(save) {
-    run(save ? "Címkék mentése…" : "Továbblépés…", async () => {
+    run(save ? tr("Címkék mentése…") : tr("Továbblépés…"), async () => {
       if (save) {
         const unsubscribe = window.runtime.EventsOn(
           "optimization:save",
-          (done, total) => setBusy("Címkék mentése · " + done + " / " + total),
+          (done, total) =>
+            setBusy(tr("Címkék mentése ·") + " " + done + " / " + total),
         );
         let result;
         try {
@@ -206,11 +208,11 @@ export function Wizard({
     });
   }
   function proceed(download) {
-    run("Elemzés előkészítése…", async () => {
+    run(tr("Elemzés előkészítése…"), async () => {
       const failures = [];
       if (download) {
         const progress = (done) =>
-          setBusy("Letöltés · " + done + " / " + cloudFiles.length);
+          setBusy(tr("Letöltés ·") + " " + done + " / " + cloudFiles.length);
         progress(0);
         const unsubscribe = window.runtime.EventsOn(
           "optimization:download",
@@ -223,7 +225,7 @@ export function Wizard({
             setAvailability(lib.rows, entry, result.Availability);
             if (result.Error || result.Availability !== "Letöltve") {
               failures.push(
-                [entry.Name, result.Error].filter(Boolean).join(" – "),
+                [entry.Name, message(result.Error)].filter(Boolean).join(" – "),
               );
             }
           }
@@ -234,7 +236,8 @@ export function Wizard({
       await preview();
       if (failures.length)
         setError(
-          "Sikertelen letöltések: " +
+          tr("Sikertelen letöltések:") +
+            " " +
             count(failures.length) +
             " · " +
             failures[0],
@@ -242,19 +245,19 @@ export function Wizard({
     });
   }
   function choose(index, value) {
-    run("Előnézet frissítése…", async () =>
+    run(tr("Előnézet frissítése…"), async () =>
       setPlan(await desktop.ChooseAlbum(plan.ID, index, value)),
     );
   }
   function resolve(decisions) {
-    run("Ütközések ellenőrzése…", async () => {
+    run(tr("Ütközések ellenőrzése…"), async () => {
       const next = await desktop.ResolveConflicts(plan.ID, decisions);
       if (audition) closePlayer();
       setPlan(next);
     });
   }
   function back() {
-    run("Visszalépés…", async () => {
+    run(tr("Visszalépés…"), async () => {
       if (step === 3) {
         if (plan) await desktop.RejectFolders(plan.ID);
         setPlan(null);
@@ -268,14 +271,14 @@ export function Wizard({
   }
   function reject() {
     if (audition) closePlayer();
-    run("Előnézet bezárása…", async () => {
+    run(tr("Előnézet bezárása…"), async () => {
       if (review) await desktop.DiscardReview(review.ID);
       if (plan) await desktop.RejectFolders(plan.ID);
       await onFinish(saved);
     });
   }
   function accept() {
-    run("Fájlok áthelyezése…", async () => {
+    run(tr("Fájlok áthelyezése…"), async () => {
       const result = await desktop.ApplyFolders(plan.ID);
       await onApplied(result);
     });
@@ -285,34 +288,38 @@ export function Wizard({
   return (
     <div className={review ? "wizard review-mode" : "wizard"}>
       <div className="flex items-center justify-between">
-        <strong>{step}. lépés / 3</strong>
+        <strong>
+          {step}
+          {tr(". lépés / 3")}
+        </strong>
         <IconButton
           icon={X}
-          label="Varázsló bezárása"
+          label={tr("Varázsló bezárása")}
           onClick={reject}
           disabled={pending || refreshing}
         />
       </div>
       <h2>
         {cloudFiles
-          ? "Felhős fájlok"
+          ? tr("Felhős fájlok")
           : step === 1
-            ? "Mappák kiválasztása"
+            ? tr("Mappák kiválasztása")
             : step === 2
-              ? "Címkék javítása"
-              : "Mappák újrarendezése"}
+              ? tr("Címkék javítása")
+              : tr("Mappák újrarendezése")}
       </h2>
       {saved && (
         <div role="status" className="save-summary">
-          Módosított fájlok: {count(saved.Saved)}.{" "}
-          {saved.Saved > 0 && "Az átugrás a mentett címkéket megtartja."}
+          {tr("Módosított fájlok:")} {count(saved.Saved)}.{" "}
+          {saved.Saved > 0 && tr("Az átugrás a mentett címkéket megtartja.")}
           {saved.Failures.length > 0 && (
             <details>
               <summary>
-                Sikertelen mentések ({count(saved.Failures.length)})
+                {tr("Sikertelen mentések (")}
+                {count(saved.Failures.length)})
               </summary>
               {saved.Failures.map((failure, index) => (
-                <div key={index}>{failure}</div>
+                <div key={index}>{message(failure)}</div>
               ))}
             </details>
           )}
@@ -324,8 +331,9 @@ export function Wizard({
         ) : (
           <>
             <p>
-              Jelöld ki az elemzendő mappákat. Az almappákat külön jelölheted
-              be.
+              {tr(
+                "Jelöld ki az elemzendő mappákat. Az almappákat külön jelölheted be.",
+              )}
             </p>
             <div className="tree" ref={firstTree}>
               <Tree
@@ -341,11 +349,12 @@ export function Wizard({
       ) : cloudFiles ? (
         <>
           <p>
-            A kijelölésben {count(cloudFiles.length)} csak felhőben elérhető
-            fájl van (
-            {size(cloudFiles.reduce((sum, id) => sum + lib.rows[id].Size, 0))}).
-            Letöltöd őket az elemzés előtt? A letöltött fájlok az előnézet
-            elutasításakor is a gépen maradhatnak.
+            {tr("A kijelölésben")} {count(cloudFiles.length)}{" "}
+            {tr("csak felhőben elérhető fájl van (", cloudFiles.length)}
+            {size(cloudFiles.reduce((sum, id) => sum + lib.rows[id].Size, 0))}
+            {tr(
+              "). Letöltöd őket az elemzés előtt? A letöltött fájlok az előnézet elutasításakor is a gépen maradhatnak.",
+            )}
           </p>
           <ul className="tree">
             {cloudFiles.map((id) => (
@@ -359,7 +368,7 @@ export function Wizard({
         <>
           <TagReview
             onReset={(field) =>
-              run("Oszlop visszaállítása…", async () =>
+              run(tr("Oszlop visszaállítása…"), async () =>
                 setReview(await desktop.ResetTagColumn(review.ID, field)),
               )
             }
@@ -382,9 +391,11 @@ export function Wizard({
                   setGroupByArtist(event.target.checked);
                 }}
               />
-              Csoportosítás előadó szerint
+              {tr("Csoportosítás előadó szerint")}
             </label>
-            <label title="Hiányzó albumcím esetén a célmappa az Unknown Album.">
+            <label
+              title={tr("Hiányzó albumcím esetén a célmappa az Unknown Album.")}
+            >
               <input
                 type="checkbox"
                 checked={groupByAlbum}
@@ -394,7 +405,7 @@ export function Wizard({
                   setAlbumChoice(event.target.checked);
                 }}
               />
-              Csoportosítás album szerint
+              {tr("Csoportosítás album szerint")}
             </label>
             <label>
               <input
@@ -406,17 +417,17 @@ export function Wizard({
                   setCollection(event.target.checked);
                 }}
               />{" "}
-              Gyűjtőmappa
+              {tr("Gyűjtőmappa")}
             </label>
             {collection && (
               <>
                 <label>
-                  Főmappa (opcionális)
+                  {tr("Főmappa (opcionális)")}
                   <input
                     type="text"
                     maxLength={255}
                     disabled={pending}
-                    placeholder="Pl. Kislemezek"
+                    placeholder={tr("Pl. Kislemezek")}
                     value={folderName}
                     onChange={(e) => {
                       setPreviewError("");
@@ -425,14 +436,14 @@ export function Wizard({
                   />
                 </label>
                 <span>
-                  Célmappa a katalógusban:{" "}
+                  {tr("Célmappa a katalógusban:")}{" "}
                   {[
                     mainFolder,
-                    groupByArtist && "Előadó",
+                    groupByArtist && tr("Előadó"),
                     groupByAlbum && "Album",
                   ]
                     .filter(Boolean)
-                    .join("\\") || "Gyökérmappa"}
+                    .join("\\") || tr("Gyökérmappa")}
                 </span>
               </>
             )}
@@ -441,7 +452,7 @@ export function Wizard({
           {previewError ? (
             <p role="alert">{previewError}</p>
           ) : refreshing || outdated ? (
-            <p role="status">Előnézet frissítése…</p>
+            <p role="status">{tr("Előnézet frissítése…")}</p>
           ) : (
             plan && <ProposalTree plan={plan} root={lib.Root} choose={choose} />
           )}
@@ -470,27 +481,27 @@ export function Wizard({
         {cloudFiles ? (
           <>
             <button disabled={pending} onClick={() => setCloudFiles(null)}>
-              Vissza
+              {tr("Vissza")}
             </button>
             <button disabled={pending} onClick={() => proceed(false)}>
-              Kihagyás
+              {tr("Kihagyás")}
             </button>
             <button
               className="primary"
               disabled={pending}
               onClick={() => proceed(true)}
             >
-              Letöltés és elemzés
+              {tr("Letöltés és elemzés")}
             </button>
           </>
         ) : review ? (
           <>
             <button disabled={pending || refreshing} onClick={back}>
-              Vissza
+              {tr("Vissza")}
             </button>
             {canSave && (
               <button disabled={pending} onClick={() => advance(false)}>
-                Átugrás
+                {tr("Átugrás")}
               </button>
             )}
             <button
@@ -498,16 +509,16 @@ export function Wizard({
               disabled={pending}
               onClick={() => advance(canSave)}
             >
-              {canSave ? "Módosítás és tovább" : "Tovább"}
+              {canSave ? tr("Módosítás és tovább") : tr("Tovább")}
             </button>
           </>
         ) : step === 3 ? (
           <>
             <button disabled={pending || refreshing} onClick={back}>
-              Vissza
+              {tr("Vissza")}
             </button>
             <button disabled={pending || refreshing} onClick={reject}>
-              Átugrás
+              {tr("Átugrás")}
             </button>
             {plan ? (
               <button
@@ -521,33 +532,36 @@ export function Wizard({
                 }
                 onClick={accept}
               >
-                Elfogadás és áthelyezés{" "}
+                {tr("Elfogadás és áthelyezés")}{" "}
                 {!outdated && !refreshing && "(" + count(plan.Count) + ")"}
               </button>
             ) : (
               <button
                 disabled={pending}
-                onClick={() => run("Tervezés…", previewFolders)}
+                onClick={() => run(tr("Tervezés…"), previewFolders)}
               >
-                Újrapróbálás
+                {tr("Újrapróbálás")}
               </button>
             )}
           </>
         ) : (
           <>
-            <span>Kijelölve: {count(checked.size)} mappa</span>
+            <span>
+              {tr("Kijelölve:")} {count(checked.size)}{" "}
+              {tr("mappa", checked.size)}
+            </span>
             <button
               disabled={pending || !checked.size}
               onClick={() => setOverview(!overview)}
             >
-              {overview ? "Kijelölés" : "Fájlok áttekintése"}
+              {overview ? tr("Kijelölés") : tr("Fájlok áttekintése")}
             </button>
             <button
               disabled={!checked.size || pending}
               className="primary"
               onClick={next}
             >
-              Következő
+              {tr("Következő")}
             </button>
           </>
         )}

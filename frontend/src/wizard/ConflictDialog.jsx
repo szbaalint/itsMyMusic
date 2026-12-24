@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 import React, { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { Player, playable } from "../components/Player.jsx";
@@ -54,12 +55,14 @@ export function ConflictDialog({
       }}
     >
       <h2 id="conflict-heading">
-        Eltérő fájlok azonos célnévvel ({conflicts.length})
+        {tr("Eltérő fájlok azonos célnévvel (")}
+        {conflicts.length})
       </h2>
       <p>
-        Válaszd ki, mi maradjon meg. A fájlok csak a következő előnézet
-        elfogadásakor változnak.
-        {saved > 0 && " A már mentett címkék megmaradnak."}
+        {tr(
+          "Válaszd ki, mi maradjon meg. A fájlok csak a következő előnézet elfogadásakor változnak.",
+        )}
+        {saved > 0 && " " + tr("A már mentett címkék megmaradnak.")}
       </p>
       <div className="conflict-list">
         {conflicts.map(({ Target, Versions }, i) => {
@@ -79,7 +82,8 @@ export function ConflictDialog({
                         onChange={() => update(i, { Keep: j + 1 })}
                       />
                       <span>
-                        {j + 1}. változat megtartása önmagában{" "}
+                        {j + 1}
+                        {tr(". változat megtartása önmagában")}{" "}
                         <small>{size(row.Size)}</small>
                         <br />
                         {Source}
@@ -89,10 +93,10 @@ export function ConflictDialog({
                       <button
                         aria-pressed={audition?.entry.ID === FileID}
                         onClick={() => listen(row)}
-                        aria-label={"Belehallgatás: " + Source}
+                        aria-label={tr("Belehallgatás:") + " " + Source}
                       >
                         <Play />
-                        Belehallgatás
+                        {tr("Belehallgatás")}
                       </button>
                     )}
                   </div>
@@ -105,8 +109,8 @@ export function ConflictDialog({
                   checked={Keep === 0}
                   onChange={() => update(i, { Keep: 0 })}
                 />
-                {Versions.length === 2 ? "Mindkettő" : "Mindegyik"} megtartása
-                külön néven
+                {Versions.length === 2 ? tr("Mindkettő") : tr("Mindegyik")}{" "}
+                {tr("megtartása külön néven")}
               </label>
               {Keep === 0 &&
                 Names.map((name, j) => (
@@ -114,7 +118,7 @@ export function ConflictDialog({
                     {j + 1}.
                     <input
                       type="text"
-                      aria-label={"Új név: " + Versions[j].Source}
+                      aria-label={tr("Új név:") + " " + Versions[j].Source}
                       maxLength={255}
                       value={name}
                       onChange={(e) =>
@@ -129,7 +133,9 @@ export function ConflictDialog({
                 ))}
               {Keep > 0 && (
                 <div className="discard-warning">
-                  A többi változat a sikeres áthelyezés után végleg törlődik.
+                  {tr(
+                    "A többi változat a sikeres áthelyezés után végleg törlődik.",
+                  )}
                 </div>
               )}
             </fieldset>
@@ -142,7 +148,7 @@ export function ConflictDialog({
       {error && <p role="alert">{error}</p>}
       <div className="wizard-actions">
         <button disabled={pending} onClick={reject}>
-          Művelet megszakítása
+          {tr("Művelet megszakítása")}
         </button>
         <button
           className="primary"
@@ -156,7 +162,7 @@ export function ConflictDialog({
             )
           }
         >
-          Tovább az előnézethez
+          {tr("Tovább az előnézethez")}
         </button>
       </div>
     </dialog>

@@ -1,5 +1,6 @@
+import { locale } from "../i18n.js";
 export const cx = (...args) => args.filter(Boolean).join(" ");
-export const count = (n) => n.toLocaleString("hu-HU");
+export const count = (n) => n.toLocaleString(locale);
 export const size = (n) =>
   n >= 2 ** 30
     ? (n / 2 ** 30).toFixed(2) + " GB"

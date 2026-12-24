@@ -1,3 +1,4 @@
+import { tr, message } from "../i18n.js";
 import { SpotifyIcon } from "./SpotifyLink.jsx";
 import { camelot } from "../lib/camelot.js";
 import { FolderFlag } from "./FolderFlag.jsx";
@@ -114,7 +115,7 @@ export function Grid({
       return (
         <input
           className="rename-input"
-          aria-label="Új név"
+          aria-label={tr("Új név")}
           autoFocus
           maxLength={255}
           defaultValue={e.Name}
@@ -208,7 +209,7 @@ export function Grid({
               Icon === CircleCheck ? "audio" : Icon === Cloud ? "folder" : ""
             }
           />
-          {e.Availability || "Ismeretlen"}
+          {tr(e.Availability || "Ismeretlen")}
         </span>
       );
     }
@@ -234,12 +235,14 @@ export function Grid({
           {fields.map((k) => (
             <div key={k}>
               {moveTrack ? (
-                <span className="playlist-heading">{playlistColumns[k]}</span>
+                <span className="playlist-heading">
+                  {tr(playlistColumns[k])}
+                </span>
               ) : (
                 <button
                   onClick={() => setSort([k, sort[0] === k ? -sort[1] : 1])}
                 >
-                  {columns[k][0]}
+                  {tr(columns[k][0])}
                   {sort[0] === k &&
                     (sort[1] > 0 ? <ChevronUp /> : <ChevronDown />)}
                 </button>
@@ -290,7 +293,8 @@ export function Grid({
                   title={
                     k === "Ext" && e.locals
                       ? e.locals.map((r) => r.Name).join("\n") + "\nSpotify"
-                      : e.Problem || String(e[k] ?? "")
+                      : message(e.Problem) ||
+                        (k === "Availability" ? tr(e[k]) : String(e[k] ?? ""))
                   }
                 >
                   {cell(e, k)}
@@ -310,12 +314,14 @@ export function Grid({
         <div className="empty">
           <Search />
           {filterText || view === "results"
-            ? "Nincs találat"
+            ? tr("Nincs találat")
             : String(view).startsWith("playlist-")
-              ? "A listához a mappákból vagy a találatokból adhatsz zenét jobb kattintással."
+              ? tr(
+                  "A listához a mappákból vagy a találatokból adhatsz zenét jobb kattintással.",
+                )
               : filteredOut
-                ? "A szűrő minden megjeleníthető mappát elrejtett."
-                : "Nincs megjeleníthető elem"}
+                ? tr("A szűrő minden megjeleníthető mappát elrejtett.")
+                : tr("Nincs megjeleníthető elem")}
         </div>
       )}
     </div>

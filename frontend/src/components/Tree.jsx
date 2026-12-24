@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 import { FolderFlag } from "./FolderFlag.jsx";
 import React from "react";
 import { FolderOpen, Folder, ChevronRight, ChevronDown } from "lucide-react";
@@ -34,7 +35,7 @@ export function Tree({
         <button
           disabled={!dirs.length}
           onClick={() => toggle(entry.ID)}
-          aria-label={show ? "Összecsukás" : "Kibontás"}
+          aria-label={show ? tr("Összecsukás") : tr("Kibontás")}
         >
           {!!dirs.length && <Arrow />}
         </button>

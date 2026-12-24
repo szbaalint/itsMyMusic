@@ -1,3 +1,4 @@
+import { tr, message } from "../i18n.js";
 import React, { useEffect, useState } from "react";
 import { CheckCircle, LoaderCircle } from "lucide-react";
 import { SpotifyIcon } from "./SpotifyLink.jsx";
@@ -14,7 +15,7 @@ export function SpotifyAccount({
     desktop
       .SpotifyStatus()
       .then(setStatus)
-      .catch((e) => setError(String(e)));
+      .catch((e) => setError(message(String(e))));
   }, [desktop]);
   async function connect() {
     setConnecting(true);
@@ -26,7 +27,7 @@ export function SpotifyAccount({
       setStatus(next);
       changed();
     } catch (e) {
-      setError(String(e));
+      setError(message(String(e)));
     } finally {
       setConnecting(false);
     }
@@ -46,7 +47,7 @@ export function SpotifyAccount({
             {status.Connected && (
               <span className="flex items-center gap-2 audio" role="status">
                 <CheckCircle />
-                Összekapcsolva
+                {tr("Összekapcsolva")}
               </span>
             )}
             <button
@@ -61,22 +62,24 @@ export function SpotifyAccount({
                 <SpotifyIcon />
               )}
               {status.Connected
-                ? "Kijelentkezés"
+                ? tr("Kijelentkezés")
                 : connecting
-                  ? "Engedélyezés a böngészőben…"
-                  : "Spotify összekapcsolása"}
+                  ? tr("Engedélyezés a böngészőben…")
+                  : tr("Spotify összekapcsolása")}
             </button>
             {connecting && !status.Connected && (
               <button
                 type="button"
                 onClick={() => desktop.CancelSpotifyLogin()}
               >
-                Megszakítás
+                {tr("Megszakítás")}
               </button>
             )}
           </div>
           <p>
-            A fiók kapcsolata azonnal változik, a Mentés gombtól függetlenül.
+            {tr(
+              "A fiók kapcsolata azonnal változik, a Mentés gombtól függetlenül.",
+            )}
           </p>
         </>
       )}

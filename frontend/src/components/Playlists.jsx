@@ -1,3 +1,4 @@
+import { tr, message, locale } from "../i18n.js";
 import React, { useState } from "react";
 import {
   ListMusic,
@@ -44,7 +45,7 @@ export function PlaylistPanel({
       setEdit(null);
       if (!edit.id) open(next.at(-1));
     } catch (e) {
-      setError(String(e));
+      setError(message(String(e)));
     } finally {
       setPending(false);
     }
@@ -55,7 +56,7 @@ export function PlaylistPanel({
       await change("delete", deleting.ID);
       setDeleting(null);
     } catch (e) {
-      setError(String(e));
+      setError(message(String(e)));
     } finally {
       setPending(false);
     }
@@ -66,8 +67,8 @@ export function PlaylistPanel({
         key={edit.id}
         autoFocus
         required
-        aria-label="Lista neve"
-        placeholder="Lista neve"
+        aria-label={tr("Lista neve")}
+        placeholder={tr("Lista neve")}
         value={edit.name}
         onFocus={(e) => e.target.select()}
         onChange={(e) => setEdit({ ...edit, name: e.target.value })}
@@ -78,16 +79,16 @@ export function PlaylistPanel({
       <button
         type="submit"
         disabled={pending}
-        title="Mentés"
-        aria-label="Mentés"
+        title={tr("Mentés")}
+        aria-label={tr("Mentés")}
       >
         <Check />
       </button>
       <button
         type="button"
         disabled={pending}
-        title="Mégse"
-        aria-label="Mégse"
+        title={tr("Mégse")}
+        aria-label={tr("Mégse")}
         onClick={() => setEdit(null)}
       >
         <X />
@@ -116,15 +117,15 @@ export function PlaylistPanel({
       <div className="playlist-controls">
         <select
           value={order}
-          aria-label="Listák sorrendje"
+          aria-label={tr("Listák sorrendje")}
           onChange={(e) => setOrder(e.target.value)}
         >
-          <option value="modified">Legutóbb módosítva</option>
-          <option value="abc">ABC sorrend</option>
+          <option value="modified">{tr("Legutóbb módosítva")}</option>
+          <option value="abc">{tr("ABC sorrend")}</option>
         </select>
         <IconButton
           icon={Plus}
-          label="Új lejátszási lista"
+          label={tr("Új lejátszási lista")}
           disabled={pending}
           onClick={() => begin(null)}
         />
@@ -133,20 +134,24 @@ export function PlaylistPanel({
       {error && <p role="alert">{error}</p>}
       {deleting && (
         <div className="playlist-confirm">
-          <p>Törlöd a(z) „{deleting.Name}” listát? A zenefájlok megmaradnak.</p>
+          <p>
+            {tr("Törlöd a(z) „")}
+            {deleting.Name}
+            {tr("” listát? A zenefájlok megmaradnak.")}
+          </p>
           <div className="flex justify-end">
             <button disabled={pending} onClick={() => setDeleting(null)}>
-              Mégse
+              {tr("Mégse")}
             </button>
             <button disabled={pending} onClick={remove}>
-              Törlés
+              {tr("Törlés")}
             </button>
           </div>
         </div>
       )}
       <div className="playlist-rows">
         {!lists.length && !edit && (
-          <p>A + gombbal hozhatod létre az első listádat.</p>
+          <p>{tr("A + gombbal hozhatod létre az első listádat.")}</p>
         )}
         {sortedLists(lists, order).map((list) =>
           edit?.id === list.ID ? (
@@ -159,7 +164,7 @@ export function PlaylistPanel({
               title={
                 list.Name +
                 " · " +
-                new Date(list.Modified).toLocaleString("hu-HU")
+                new Date(list.Modified).toLocaleString(locale)
               }
               onClick={() => open(list)}
               onContextMenu={(e) => {
@@ -184,10 +189,10 @@ export function PlaylistPanel({
           context={context}
           dismiss={setContext}
           actions={[
-            ["Megnyitás", FolderOpen, () => open(context.entry)],
-            ["Átnevezés", Pencil, () => begin(context.entry)],
+            [tr("Megnyitás"), FolderOpen, () => open(context.entry)],
+            [tr("Átnevezés"), Pencil, () => begin(context.entry)],
             [
-              "Törlés",
+              tr("Törlés"),
               Trash2,
               () => {
                 setEdit(null);
@@ -211,7 +216,7 @@ export function PlaylistPicker({ entry, lists, close, add, create, remove }) {
       await action();
       close();
     } catch (e) {
-      setError(String(e));
+      setError(message(String(e)));
       setPending(false);
     }
   }
@@ -225,12 +230,12 @@ export function PlaylistPicker({ entry, lists, close, add, create, remove }) {
       <div
         className="dialog playlist-picker"
         role="dialog"
-        aria-label="Lejátszási listák"
+        aria-label={tr("Lejátszási listák")}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center">
-          <h2>Hozzáadás lejátszási listához</h2>
-          <IconButton icon={X} label="Bezárás" onClick={close} />
+          <h2>{tr("Hozzáadás lejátszási listához")}</h2>
+          <IconButton icon={X} label={tr("Bezárás")} onClick={close} />
         </div>
         <p>{entry.Name}</p>
         {sortedLists(lists, "abc").map((list) => (
@@ -253,23 +258,23 @@ export function PlaylistPicker({ entry, lists, close, add, create, remove }) {
         >
           <input
             name="listName"
-            placeholder="Új lista neve"
-            aria-label="Új lista neve"
+            placeholder={tr("Új lista neve")}
+            aria-label={tr("Új lista neve")}
             required
           />
           <button
             type="submit"
             disabled={pending}
-            title="Új lista létrehozása a számmal"
+            title={tr("Új lista létrehozása a számmal")}
           >
             <Plus />
-            Létrehozás
+            {tr("Létrehozás")}
           </button>
         </form>
         {remove && (
           <button disabled={pending} onClick={() => run(remove)}>
             <Trash2 />
-            Eltávolítás az aktuális listáról
+            {tr("Eltávolítás az aktuális listáról")}
           </button>
         )}
         {error && <p role="alert">{error}</p>}

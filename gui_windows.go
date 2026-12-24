@@ -18,6 +18,7 @@ import (
 
 	"github.com/pkg/browser"
 	"itsMyMusic/internal/applog"
+	"itsMyMusic/internal/language"
 	"itsMyMusic/internal/organizer"
 	"itsMyMusic/internal/spotify"
 	"itsMyMusic/internal/update"
@@ -83,7 +84,11 @@ func (d *Desktop) SavePreferences(p organizer.Preferences) (opErr error) {
 	defer applog.Operation("Beállítások mentése")(&opErr)
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return organizer.SavePreferences(p)
+	if err := organizer.SavePreferences(p); err != nil {
+		return err
+	}
+	language.Set(p.Language)
+	return nil
 }
 
 func (d *Desktop) CheckForUpdates() (version string, err error) {
@@ -118,7 +123,7 @@ func (d *Desktop) InstallUpdate() (err error) {
 }
 
 func (d *Desktop) ChooseHome() (string, error) {
-	return runtime.OpenDirectoryDialog(d.ctx, runtime.OpenDialogOptions{Title: "Beállítások mappájának kiválasztása"})
+	return runtime.OpenDirectoryDialog(d.ctx, runtime.OpenDialogOptions{Title: language.Text("Choose settings folder", "Beállítások mappájának kiválasztása")})
 }
 
 func downloadLimit() int {
@@ -150,7 +155,7 @@ func (d *Desktop) Open(mode string) (out *organizer.Library, opErr error) {
 		}
 	case "choose":
 		var err error
-		path, err = runtime.OpenDirectoryDialog(d.ctx, runtime.OpenDialogOptions{Title: "Zenemappa kiválasztása"})
+		path, err = runtime.OpenDirectoryDialog(d.ctx, runtime.OpenDialogOptions{Title: language.Text("Choose music folder", "Zenemappa kiválasztása")})
 		if err != nil || path == "" {
 			return nil, err
 		}
@@ -396,11 +401,11 @@ func (d *Desktop) DeleteFolders(ids []int) (out int, opErr error) {
 	deleted, err := d.current.DeleteFolders(ids, func(paths []string, nonempty int) (bool, error) {
 		list := strings.Join(paths[:min(len(paths), 10)], "\n")
 		if len(paths) > 10 {
-			list += fmt.Sprintf("\n… és még %d mappa", len(paths)-10)
+			list += fmt.Sprintf(language.Text("\n… and %d more folders", "\n… és még %d mappa"), len(paths)-10)
 		}
 		answer, err := runtime.MessageDialog(d.ctx, runtime.MessageDialogOptions{
-			Type: runtime.QuestionDialog, Title: "Mappák törlése",
-			Message:       fmt.Sprintf("Kijelölt mappák: %d. Ebből %d nem üres.\n\n%s\n\nVégleg törlöd a teljes kijelölést az összes fájllal és almappával együtt? A törlés nem vonható vissza.", len(paths), nonempty, list),
+			Type: runtime.QuestionDialog, Title: language.Text("Delete folders", "Mappák törlése"),
+			Message:       fmt.Sprintf(language.Text("Selected folders: %d. Non-empty folders: %d.\n\n%s\n\nPermanently delete all selected folders, including their files and subfolders? This cannot be undone.", "Kijelölt mappák: %d. Ebből %d nem üres.\n\n%s\n\nVégleg törlöd a teljes kijelölést az összes fájllal és almappával együtt? A törlés nem vonható vissza."), len(paths), nonempty, list),
 			DefaultButton: "No", CancelButton: "No",
 		})
 		return answer == "Yes", err
@@ -506,6 +511,8 @@ func main() {
 		applog.Error.Print(err)
 		panic(err)
 	}
+	prefs, _ := organizer.LoadPreferences()
+	language.Set(prefs.Language)
 	d := &Desktop{spotify: spotify.New(spotify.WindowsStore{})}
 	err = wails.Run(&options.App{
 		Title: "itsMyMusic " + appVersion, Width: 1340, Height: 840, MinWidth: 900, MinHeight: 540,

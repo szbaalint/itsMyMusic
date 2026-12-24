@@ -1,3 +1,4 @@
+import { tr, message } from "../i18n.js";
 import { SpotifyAccount } from "./SpotifyAccount.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { FolderOpen, X } from "lucide-react";
@@ -16,7 +17,7 @@ export function Settings({ desktop, close, onSaved, onSpotifyChange }) {
     desktop
       .Preferences()
       .then(setValues)
-      .catch((e) => setError(String(e)));
+      .catch((e) => setError(message(String(e))));
   }, [desktop]);
   function update(key, value) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -28,7 +29,7 @@ export function Settings({ desktop, close, onSaved, onSpotifyChange }) {
       const path = await desktop.ChooseHome();
       if (path) update("Home", path);
     } catch (e) {
-      setError(String(e));
+      setError(message(String(e)));
     } finally {
       setWaiting(false);
     }
@@ -41,10 +42,10 @@ export function Settings({ desktop, close, onSaved, onSpotifyChange }) {
         ...values,
         Threads: Number(values.Threads),
       });
-      onSaved();
+      onSaved(values.Language);
       close();
     } catch (e) {
-      setError(String(e));
+      setError(message(String(e)));
       setWaiting(false);
     }
   }
@@ -59,16 +60,31 @@ export function Settings({ desktop, close, onSaved, onSpotifyChange }) {
       }}
     >
       <div className="flex items-center justify-between">
-        <h2 id="settings-title">Beállítások</h2>
+        <h2 id="settings-title">{tr("Beállítások")}</h2>
         <IconButton
           icon={X}
-          label="Bezárás"
+          label={tr("Bezárás")}
           onClick={close}
           disabled={waiting}
         />
       </div>
       {values ? (
         <form onSubmit={save}>
+          <fieldset disabled={waiting}>
+            <legend>{tr("Nyelv")}</legend>
+            <select
+              aria-label={tr("Nyelv kiválasztása")}
+              value={values.Language}
+              onChange={(e) => update("Language", e.target.value)}
+            >
+              <option value="en" lang="en">
+                English
+              </option>
+              <option value="hu" lang="hu">
+                Magyar
+              </option>
+            </select>
+          </fieldset>
           <SpotifyAccount
             desktop={desktop}
             changed={onSpotifyChange}
@@ -76,18 +92,18 @@ export function Settings({ desktop, close, onSaved, onSpotifyChange }) {
             setConnecting={setConnecting}
           />
           <fieldset disabled={waiting}>
-            <legend>Letöltések</legend>
+            <legend>{tr("Letöltések")}</legend>
             <label>
               <input
                 type="checkbox"
                 checked={values.Parallel}
                 onChange={(e) => update("Parallel", e.target.checked)}
               />
-              Párhuzamos letöltés
+              {tr("Párhuzamos letöltés")}
             </label>
             {values.Parallel && (
               <label>
-                Letöltési szálak száma
+                {tr("Letöltési szálak száma")}
                 <input
                   type="number"
                   min="1"
@@ -101,16 +117,16 @@ export function Settings({ desktop, close, onSaved, onSpotifyChange }) {
             )}
           </fieldset>
           <fieldset disabled={waiting}>
-            <legend>Frissítések</legend>
+            <legend>{tr("Frissítések")}</legend>
             <label>
               <input
                 type="checkbox"
                 checked={values.CheckUpdates}
                 onChange={(e) => update("CheckUpdates", e.target.checked)}
               />
-              Frissítések ellenőrzése
+              {tr("Frissítések ellenőrzése")}
             </label>
-            <label htmlFor="update-url">Update cím</label>
+            <label htmlFor="update-url">{tr("Update cím")}</label>
             <input
               id="update-url"
               type="url"
@@ -120,44 +136,43 @@ export function Settings({ desktop, close, onSaved, onSpotifyChange }) {
               placeholder="https://github.com/szbaalint/itsMyMusic/releases"
             />
             <p>
-              Indításkor és mentés után ellenőrizzük a GitHub-kiadásokat.
-              A felső sávban megjelenő nyíl letölti és elindítja a telepítőt.
-              Sikeres indításkor az itsMyMusic bezárul. Csak megbízható
-              GitHub-tárolót adj meg.
+              {tr(
+                "Indításkor és mentés után ellenőrizzük a GitHub-kiadásokat. A felső sávban megjelenő nyíl letölti és elindítja a telepítőt. Sikeres indításkor az itsMyMusic bezárul. Csak megbízható GitHub-tárolót adj meg.",
+              )}
             </p>
           </fieldset>
           <fieldset disabled={waiting}>
-            <legend>Home mappa</legend>
+            <legend>{tr("Home mappa")}</legend>
             <div className="flex gap-2">
               <input
                 type="text"
                 required
-                aria-label="Home mappa"
+                aria-label={tr("Home mappa")}
                 value={values.Home}
                 onChange={(e) => update("Home", e.target.value)}
               />
               <button type="button" onClick={choose}>
                 <FolderOpen />
-                Tallózás
+                {tr("Tallózás")}
               </button>
             </div>
             <p>
-              Mappaváltáskor az alkalmazás ide másolja a beállításokat, a
-              legutóbbi mappa útvonalát, a lejátszási listákat és az
-              optimalizálási jelöléseket.
+              {tr(
+                "Mappaváltáskor az alkalmazás ide másolja a beállításokat, a legutóbbi mappa útvonalát, a lejátszási listákat és az optimalizálási jelöléseket.",
+              )}
             </p>
           </fieldset>
           <div className="flex justify-end gap-3">
             <button type="button" disabled={waiting} onClick={close}>
-              Mégse
+              {tr("Mégse")}
             </button>
             <button className="primary" disabled={waiting} type="submit">
-              Mentés
+              {tr("Mentés")}
             </button>
           </div>
         </form>
       ) : (
-        !error && <p>Betöltés…</p>
+        !error && <p>{tr("Betöltés…")}</p>
       )}
       {error && <p role="alert">{error}</p>}
     </dialog>

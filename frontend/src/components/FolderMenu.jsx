@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 import React, { useLayoutEffect, useRef } from "react";
 import {
   FolderOpen,
@@ -46,13 +47,13 @@ export function FolderMenu({
     ...(customActions ??
       (entry.Dir
         ? [
-            ["Megnyitás", FolderOpen, open],
-            ["Megnyitás Böngészőben", ExternalLink, explore],
-            ["Optimalizálás", WandSparkles, optimize],
+            [tr("Megnyitás"), FolderOpen, open],
+            [tr("Megnyitás Böngészőben"), ExternalLink, explore],
+            [tr("Optimalizálás"), WandSparkles, optimize],
           ]
         : [])),
-    ...(rename ? [["Átnevezés", Pencil, rename]] : []),
-    ...(entry.Dir ? [["Törlés", Trash2, remove]] : []),
+    ...(rename ? [[tr("Átnevezés"), Pencil, rename]] : []),
+    ...(entry.Dir ? [[tr("Törlés"), Trash2, remove]] : []),
   ];
   function key(e) {
     if (e.key === "Tab") {
@@ -90,8 +91,8 @@ export function FolderMenu({
             title={
               locked
                 ? single
-                  ? "Jelölj ki egyetlen elemet"
-                  : "A gyűjtemény gyökérmappája nem törölhető"
+                  ? tr("Jelölj ki egyetlen elemet")
+                  : tr("A gyűjtemény gyökérmappája nem törölhető")
                 : entry.Name
             }
             onClick={() => {

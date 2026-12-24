@@ -1,3 +1,4 @@
+import { tr, message } from "../i18n.js";
 import React, { useRef, useState } from "react";
 import { X } from "lucide-react";
 import { IconButton } from "./Brand.jsx";
@@ -41,7 +42,7 @@ export function SpotifyLink({ list, change }) {
       );
       dialog.current?.close();
     } catch (e) {
-      setError(String(e));
+      setError(message(String(e)));
     } finally {
       setPending(false);
     }
@@ -51,7 +52,9 @@ export function SpotifyLink({ list, change }) {
       <IconButton
         icon={SpotifyIcon}
         label={
-          linked ? "Spotify-link szerkesztése" : "Spotify-lista összekapcsolása"
+          linked
+            ? tr("Spotify-link szerkesztése")
+            : tr("Spotify-lista összekapcsolása")
         }
         className={linked ? "spotify-button linked" : "spotify-button"}
         onClick={show}
@@ -65,10 +68,10 @@ export function SpotifyLink({ list, change }) {
         }}
       >
         <div className="flex items-center justify-between">
-          <h2 id="spotify-title">Spotify-lista összekapcsolása</h2>
+          <h2 id="spotify-title">{tr("Spotify-lista összekapcsolása")}</h2>
           <IconButton
             icon={X}
-            label="Bezárás"
+            label={tr("Bezárás")}
             disabled={pending}
             onClick={() => dialog.current.close()}
           />
@@ -84,7 +87,7 @@ export function SpotifyLink({ list, change }) {
         >
           <fieldset disabled={pending}>
             <label htmlFor="spotify-url">
-              Publikus Spotify-lista megosztási linkje
+              {tr("Publikus Spotify-lista megosztási linkje")}
             </label>
             <input
               ref={input}
@@ -97,8 +100,9 @@ export function SpotifyLink({ list, change }) {
               onChange={() => setError("")}
             />
             <p>
-              Bejelentkezés után a Spotify számai is megjelennek a listában. A
-              rendezés csak a helyi sorrendet módosítja.
+              {tr(
+                "Bejelentkezés után a Spotify számai is megjelennek a listában. A rendezés csak a helyi sorrendet módosítja.",
+              )}
             </p>
             {error && <p role="alert">{error}</p>}
           </fieldset>
@@ -110,7 +114,7 @@ export function SpotifyLink({ list, change }) {
                 disabled={pending}
                 onClick={() => save(true)}
               >
-                Link törlése
+                {tr("Link törlése")}
               </button>
             )}
             <button
@@ -118,10 +122,10 @@ export function SpotifyLink({ list, change }) {
               disabled={pending}
               onClick={() => dialog.current.close()}
             >
-              Mégse
+              {tr("Mégse")}
             </button>
             <button type="submit" className="primary" disabled={pending}>
-              Mentés
+              {tr("Mentés")}
             </button>
           </div>
         </form>

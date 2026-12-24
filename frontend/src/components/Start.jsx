@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 import React from "react";
 import {
   AudioLines,
@@ -18,14 +19,15 @@ export function Start({ previous, open, settingsButton }) {
       <div className="welcome">
         <div className="intro">
           <small>
-            <Disc3 /> ZENEKATALÓGUS
+            <Disc3 /> {tr("ZENEKATALÓGUS")}
           </small>
           <h1>
             its<span>My</span>Music
           </h1>
           <p>
-            Válassz egy mappát a zenegyűjteményed böngészéséhez és a fájlnevek
-            kereséséhez.
+            {tr(
+              "Válassz egy mappát a zenegyűjteményed böngészéséhez és a fájlnevek kereséséhez.",
+            )}
           </p>
           {previous && (
             <button
@@ -35,7 +37,7 @@ export function Start({ previous, open, settingsButton }) {
             >
               <FolderOpen />
               <span>
-                <small>Legutóbbi mappa</small>
+                <small>{tr("Legutóbbi mappa")}</small>
                 <strong>{previous}</strong>
               </span>
               <kbd>Enter</kbd>
@@ -43,7 +45,9 @@ export function Start({ previous, open, settingsButton }) {
           )}
           <button className="primary" onClick={() => open("choose")}>
             <FolderInput />
-            {previous ? "Másik mappa választása" : "Zenemappa kiválasztása"}
+            {previous
+              ? tr("Másik mappa választása")
+              : tr("Zenemappa kiválasztása")}
           </button>
         </div>
         <div className="art" aria-hidden="true">
@@ -57,7 +61,8 @@ export function Start({ previous, open, settingsButton }) {
         </div>
       </div>
       <footer>
-        <HardDrive /> A helyi fájlok részletei automatikusan megjelennek.
+        <HardDrive />{" "}
+        {tr("A helyi fájlok részletei automatikusan megjelennek.")}
       </footer>
     </div>
   );

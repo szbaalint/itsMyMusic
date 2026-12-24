@@ -1,3 +1,4 @@
+import { locale } from "../i18n.js";
 import { camelot } from "./camelot.js";
 
 export const columns = {
@@ -10,17 +11,18 @@ export const columns = {
   Size: ["Méret", 106],
   Modified: ["Módosítás ideje", 170],
   Ext: ["Kiterjesztés", 108],
-  Artist: ["Artist", 182],
-  Title: ["Title", 195],
+  Artist: ["Előadó", 182],
+  Title: ["Cím", 195],
   Album: ["Album", 165],
-  Length: ["Length", 85],
-  Year: ["Release year", 120],
+  Length: ["Hossz", 85],
+  Year: ["Megjelenés éve", 120],
 };
 export const musicFields = ["Artist", "Title", "Album", "Length", "Year"];
-export const collate = new Intl.Collator("hu", {
-  numeric: true,
-  sensitivity: "base",
-});
+const collators = {
+  "en-US": new Intl.Collator("en-US", { numeric: true, sensitivity: "base" }),
+  "hu-HU": new Intl.Collator("hu-HU", { numeric: true, sensitivity: "base" }),
+};
+export const collate = { compare: (a, b) => collators[locale].compare(a, b) };
 export function catalog(data) {
   const rows = data.Entries;
   let bytes = 0,

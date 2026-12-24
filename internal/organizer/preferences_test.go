@@ -126,3 +126,33 @@ func TestRenamedProfile(t *testing.T) {
 		}
 	}
 }
+
+func TestLanguagePreference(t *testing.T) {
+	p := testPreferences(t)
+	if p.Language != "en" {
+		t.Fatal(p.Language)
+	}
+	if err := os.MkdirAll(p.Home, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(p.Home, "settings.json"), []byte(`{"Threads":7}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	p, err := LoadPreferences()
+	if err != nil || p.Language != "en" || p.Threads != 7 {
+		t.Fatal(p, err)
+	}
+	for _, language := range []string{"hu", "en"} {
+		p.Language = language
+		if err := SavePreferences(p); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := LoadPreferences(); err != nil || got != p {
+			t.Fatal(got, err)
+		}
+	}
+	p.Language = "invalid"
+	if SavePreferences(p) == nil {
+		t.Fatal("invalid language accepted")
+	}
+}

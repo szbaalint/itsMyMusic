@@ -12,6 +12,7 @@ import (
 )
 
 type Preferences struct {
+	Language     string
 	Parallel     bool
 	Threads      int
 	CheckUpdates bool
@@ -96,7 +97,7 @@ func activeHome() (string, error) {
 
 func LoadPreferences() (Preferences, error) {
 	home, err := activeHome()
-	p := Preferences{Parallel: true, Threads: 4, Home: home, UpdateURL: update.DefaultURL}
+	p := Preferences{Language: "en", Parallel: true, Threads: 4, Home: home, UpdateURL: update.DefaultURL}
 	if err != nil {
 		return p, err
 	}
@@ -108,6 +109,9 @@ func LoadPreferences() (Preferences, error) {
 		return p, err
 	}
 	err = json.Unmarshal(data, &p)
+	if p.Language != "hu" {
+		p.Language = "en"
+	}
 	if p.UpdateURL == "" {
 		p.UpdateURL = update.DefaultURL
 	}
@@ -137,6 +141,12 @@ func writeConfig(path string, data []byte) error {
 }
 
 func SavePreferences(p Preferences) error {
+	if p.Language == "" {
+		p.Language = "en"
+	}
+	if p.Language != "en" && p.Language != "hu" {
+		return fmt.Errorf("Nem támogatott nyelv")
+	}
 	p.UpdateURL = strings.TrimSpace(p.UpdateURL)
 	p.Home = strings.TrimSpace(p.Home)
 	if !filepath.IsAbs(p.Home) {

@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 import React, { useEffect, useRef, useState } from "react";
 import { Disc3, Play, Pause, LoaderCircle, X } from "lucide-react";
 import { IconButton } from "./Brand.jsx";
@@ -29,7 +30,7 @@ export function Player({ track, close }) {
   const artist =
     info?.Artist ||
     entry.Artist ||
-    (parts.length > 1 ? parts[0] : "Ismeretlen előadó");
+    (parts.length > 1 ? parts[0] : tr("Ismeretlen előadó"));
   const title =
     info?.Title ||
     entry.Title ||
@@ -41,8 +42,8 @@ export function Player({ track, close }) {
       if (el !== audio.current || e.name === "AbortError") return;
       setError(
         e.name === "NotAllowedError"
-          ? "Indításhoz kattints a lejátszásra."
-          : "Nem sikerült lejátszani a fájlt.",
+          ? tr("Indításhoz kattints a lejátszásra.")
+          : tr("Nem sikerült lejátszani a fájlt."),
       );
     });
   }
@@ -58,7 +59,7 @@ export function Player({ track, close }) {
     };
   }, [info?.URL]);
   return (
-    <div className="mini-player" role="region" aria-label="Lejátszó">
+    <div className="mini-player" role="region" aria-label={tr("Lejátszó")}>
       <audio
         ref={audio}
         onPlaying={() => setPlaying(true)}
@@ -71,14 +72,14 @@ export function Player({ track, close }) {
         onTimeUpdate={(e) => setPosition(e.currentTarget.currentTime)}
         onError={() => {
           setPlaying(false);
-          setError("A fájl nem játszható le.");
+          setError(tr("A fájl nem játszható le."));
         }}
       />
       <div className="player-meta">
         {info?.Cover && !noCover ? (
           <img
             src={info.Cover}
-            alt="Albumborító"
+            alt={tr("Albumborító")}
             onError={() => setNoCover(true)}
           />
         ) : (
@@ -90,12 +91,12 @@ export function Player({ track, close }) {
           <strong title={title}>{title}</strong>
           <span title={artist}>{artist}</span>
         </div>
-        <IconButton icon={X} label="Lejátszó bezárása" onClick={close} />
+        <IconButton icon={X} label={tr("Lejátszó bezárása")} onClick={close} />
       </div>
       <div className="player-controls">
         <IconButton
           icon={!info && !track.error ? LoaderCircle : playing ? Pause : Play}
-          label={playing ? "Szünet" : "Lejátszás"}
+          label={playing ? tr("Szünet") : tr("Lejátszás")}
           disabled={!info?.URL}
           onClick={() => (playing ? audio.current.pause() : play())}
         />
@@ -107,7 +108,7 @@ export function Player({ track, close }) {
             step="0.1"
             value={Math.min(duration, position)}
             disabled={!duration}
-            aria-label="Lejátszási pozíció"
+            aria-label={tr("Lejátszási pozíció")}
             aria-valuetext={clock(position)}
             onChange={(event) => {
               const seconds = Number(event.target.value);
@@ -124,7 +125,7 @@ export function Player({ track, close }) {
       {track.error || error ? (
         <p role="alert">{track.error || error}</p>
       ) : (
-        !info && <p role="status">Betöltés…</p>
+        !info && <p role="status">{tr("Betöltés…")}</p>
       )}
     </div>
   );

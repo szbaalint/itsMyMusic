@@ -1,6 +1,8 @@
 package spotify
 
 import (
+	"itsMyMusic/internal/language"
+
 	"context"
 	"encoding/json"
 	"errors"
@@ -99,7 +101,7 @@ func (c *Client) Tracks(parent context.Context, id string) ([]Track, error) {
 				s = row.Track
 			}
 			if s == nil {
-				s = &song{Name: "Nem elérhető Spotify-szám"}
+				s = &song{Name: language.Text("Unavailable Spotify track", "Nem elérhető Spotify-szám")}
 			}
 			artists := []string{}
 			for _, a := range s.Artists {

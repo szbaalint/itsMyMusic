@@ -1,6 +1,8 @@
 package spotify
 
 import (
+	"itsMyMusic/internal/language"
+
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -121,7 +123,7 @@ func callback(state string, done chan<- response) http.HandlerFunc {
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		if r.Method != "GET" || r.Host != callbackHost || r.URL.Path != callbackPath || r.URL.Query().Get("state") != state {
-			http.Error(w, "Érvénytelen Spotify-visszahívás.", http.StatusBadRequest)
+			http.Error(w, language.Text("Invalid Spotify callback.", "Érvénytelen Spotify-visszahívás."), http.StatusBadRequest)
 			return
 		}
 		answer := response{code: r.URL.Query().Get("code")}
@@ -130,9 +132,9 @@ func callback(state string, done chan<- response) http.HandlerFunc {
 		}
 		select {
 		case done <- answer:
-			fmt.Fprint(w, "A választ megkapta az itsMyMusic. Bezárhatod ezt a lapot, az eredményt a Beállításokban láthatod.")
+			fmt.Fprint(w, language.Text("itsMyMusic received the response. You can close this tab and check Settings for the result.", "A választ megkapta az itsMyMusic. Bezárhatod ezt a lapot, az eredményt a Beállításokban láthatod."))
 		default:
-			http.Error(w, "Lejárt kérés.", http.StatusGone)
+			http.Error(w, language.Text("Request expired.", "Lejárt kérés."), http.StatusGone)
 		}
 	}
 }

@@ -1,3 +1,4 @@
+import { tr, message } from "../i18n.js";
 import React, { useEffect, useRef, useState } from "react";
 import { trackPath } from "../lib/playlists.js";
 
@@ -24,7 +25,7 @@ export function TrackLinks({ entry, rows, save, close }) {
       await save(song, chosen);
       close();
     } catch (e) {
-      setError(String(e));
+      setError(message(String(e)));
       setPending(false);
     }
   }
@@ -37,20 +38,20 @@ export function TrackLinks({ entry, rows, save, close }) {
         if (!pending) close();
       }}
     >
-      <h2>Összekapcsolás</h2>
+      <h2>{tr("Összekapcsolás")}</h2>
       <p>
         {song.Artist} – {song.Title}
       </p>
       <fieldset disabled={pending}>
         <input
           type="search"
-          placeholder="Keresés a lista helyi zenéi között…"
+          placeholder={tr("Keresés a lista helyi zenéi között…")}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
         <div className="track-options">
           {options.length === 0 && (
-            <p>Nincs szabad helyi szám ezen a listán.</p>
+            <p>{tr("Nincs szabad helyi szám ezen a listán.")}</p>
           )}
           {options
             .filter((row) =>
@@ -85,14 +86,15 @@ export function TrackLinks({ entry, rows, save, close }) {
       {error && <p role="alert">{error}</p>}
       <div className="flex justify-end gap-3">
         <button disabled={pending} onClick={close}>
-          Mégse
+          {tr("Mégse")}
         </button>
         <button
           className="primary"
           disabled={pending || !chosen.length}
           onClick={submit}
         >
-          Összekapcsolás ({chosen.length})
+          {tr("Összekapcsolás (")}
+          {chosen.length})
         </button>
       </div>
     </dialog>

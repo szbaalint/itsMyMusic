@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 import React, { useState } from "react";
 import { Circle, CircleCheck } from "lucide-react";
 
@@ -5,8 +6,8 @@ export function FolderFlag({ entry, toggleOptimized }) {
   const [saving, setSaving] = useState(false);
   const Icon = entry.Optimized ? CircleCheck : Circle;
   const label = entry.Optimized
-    ? "Optimalizált – jelölés törlése"
-    : "Megjelölés optimalizáltként";
+    ? tr("Optimalizált – jelölés törlése")
+    : tr("Megjelölés optimalizáltként");
   return (
     <button
       type="button"

@@ -1,26 +1,28 @@
+import { tr, message } from "../i18n.js";
 import { camelot } from "../lib/camelot.js";
 import { Undo2 } from "lucide-react";
 import React, { useRef, useState } from "react";
 import { count, size } from "../lib/format.js";
 import "./tagReview.css";
 
-const columns = [
-  ["TrackNumber", "Sorszám"],
-  ["AlbumArtist", "Albumelőadó"],
-  ["CatalogNumber", "Katalógus"],
+const tagColumns = () => [
+  ["TrackNumber", tr("Sorszám")],
+  ["AlbumArtist", tr("Albumelőadó")],
+  ["CatalogNumber", tr("Katalógus")],
   ["Album", "Album"],
-  ["Year", "Év"],
-  ["Artist", "Előadó"],
-  ["Title", "Cím"],
-  ["InitialKey", "Kulcs"],
+  ["Year", tr("Év")],
+  ["Artist", tr("Előadó")],
+  ["Title", tr("Cím")],
+  ["InitialKey", tr("Kulcs")],
   ["BPM", "BPM"],
-  ["Length", "Hossz"],
+  ["Length", tr("Hossz")],
 ];
 
 export const hasChanges = (row) =>
   !row.Warning && Object.keys(row.Suggestions || {}).length > 0;
 
 export function TagReview({ rows, lib, onEdit, onReset, pending }) {
+  const columns = tagColumns();
   const [edit, setEdit] = useState(null);
   const input = useRef(null);
   const committing = useRef(false);
@@ -38,7 +40,7 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
       setEdit(null);
       return true;
     } catch (error) {
-      setEdit({ ...edit, error: String(error) });
+      setEdit({ ...edit, error: message(String(error)) });
       input.current?.focus();
       return false;
     } finally {
@@ -55,7 +57,7 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
     try {
       await onEdit(row.ID, key, String(row.Tags[key] || ""));
     } catch (error) {
-      setUndoError(String(error));
+      setUndoError(message(String(error)));
     }
   }
 
@@ -87,19 +89,25 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
     <>
       {total ? (
         <p>
-          A Módosítás és tovább gomb {count(writable.length)} fájlba menti a
-          kiemelt változtatásokat ({count(total)} mező). Az írás helyben
-          történik, biztonsági másolat nélkül.
+          {tr("A Módosítás és tovább gomb")} {count(writable.length)}{" "}
+          {tr("fájlba menti a kiemelt változtatásokat (", writable.length)}
+          {count(total)}{" "}
+          {tr(
+            "mező). Az írás helyben történik, biztonsági másolat nélkül.",
+            total,
+          )}
         </p>
       ) : (
         <p>
-          Nincs módosítandó címke. A Tovább gombbal megnyithatod a mappák
-          újrarendezését.
+          {tr(
+            "Nincs módosítandó címke. A Tovább gombbal megnyithatod a mappák újrarendezését.",
+          )}
         </p>
       )}
       <p>
-        Dupla kattintással szerkesztheted a címkét. Az Enter vagy a kikattintás
-        frissíti az előnézetet, az Esc elveti a bevitelt.
+        {tr(
+          "Dupla kattintással szerkesztheted a címkét. Az Enter vagy a kikattintás frissíti az előnézetet, az Esc elveti a bevitelt.",
+        )}
       </p>
       {undoError && <p role="alert">{undoError}</p>}
       <label className="reorder-choice">
@@ -109,13 +117,14 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
           checked={hideSkipped}
           onChange={(e) => setHideSkipped(e.target.checked)}
         />
-        Kihagyott fájlok elrejtése ({count(rows.length - writable.length)})
+        {tr("Kihagyott fájlok elrejtése (")}
+        {count(rows.length - writable.length)})
       </label>
       <div className="tag-review">
         <table>
           <thead>
             <tr>
-              <th scope="col">Mappa</th>
+              <th scope="col">{tr("Mappa")}</th>
               {columns.map(([key, label]) => (
                 <th key={key} scope="col">
                   {writable.some((row) => row.Suggestions[key]) && (
@@ -123,8 +132,10 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
                       className="undo-tag"
                       type="button"
                       disabled={pending}
-                      title={label + " – az egész oszlop visszaállítása"}
-                      aria-label={label + " oszlop visszaállítása"}
+                      title={
+                        label + (" " + tr("– az egész oszlop visszaállítása"))
+                      }
+                      aria-label={label + (" " + tr("oszlop visszaállítása"))}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={async () => {
                         if (edit && edit.key !== key && !(await commit()))
@@ -140,7 +151,7 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
                   {label}
                 </th>
               ))}
-              <th scope="col">Egyebek</th>
+              <th scope="col">{tr("Egyebek")}</th>
             </tr>
           </thead>
           {Array.from(groups, ([parent, tracks]) => (
@@ -153,7 +164,9 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
                       <span title={entry.Folder}>{lib.rows[parent].Name}</span>
                       <small title={entry.Name}>{entry.Name}</small>
                       {row.Warning && (
-                        <small className="review-warning">{row.Warning}</small>
+                        <small className="review-warning">
+                          {message(row.Warning)}
+                        </small>
                       )}
                     </th>
                     {columns.map(([key, label]) => {
@@ -188,11 +201,14 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
                               className="undo-tag"
                               disabled={pending}
                               title={
-                                "Eredeti érték visszaállítása: " +
-                                (value || "üres")
+                                tr("Eredeti érték visszaállítása:") +
+                                " " +
+                                (value || tr("üres"))
                               }
                               aria-label={
-                                label + " visszaállítása – " + entry.Name
+                                label +
+                                (" " + tr("visszaállítása –") + " ") +
+                                entry.Name
                               }
                               onMouseDown={(event) => event.preventDefault()}
                               onClick={() => undo(row, key)}
@@ -228,8 +244,12 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
                           ) : suggestion ? (
                             <>
                               <strong>{displayed}</strong>
-                              <small>{suggestion.Source}</small>
-                              {!!value && <small>Eredeti: {value}</small>}
+                              <small>{message(suggestion.Source)}</small>
+                              {!!value && (
+                                <small>
+                                  {tr("Eredeti:")} {value}
+                                </small>
+                              )}
                             </>
                           ) : (
                             displayed || "—"
@@ -250,8 +270,8 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
         {!visible.length && (
           <p>
             {rows.length
-              ? "Nincs menthető javaslat."
-              : "A kijelölt mappákban nincs fájl."}
+              ? tr("Nincs menthető javaslat.")
+              : tr("A kijelölt mappákban nincs fájl.")}
           </p>
         )}
       </div>
