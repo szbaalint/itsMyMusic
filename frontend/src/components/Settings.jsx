@@ -4,7 +4,7 @@ import { FolderOpen, X } from "lucide-react";
 import { IconButton } from "./Brand.jsx";
 import "./settings.css";
 
-export function Settings({ desktop, close, onSpotifyChange }) {
+export function Settings({ desktop, close, onSaved, onSpotifyChange }) {
   const dialog = useRef(null);
   const [values, setValues] = useState(null);
   const [error, setError] = useState("");
@@ -41,6 +41,7 @@ export function Settings({ desktop, close, onSpotifyChange }) {
         ...values,
         Threads: Number(values.Threads),
       });
+      onSaved();
       close();
     } catch (e) {
       setError(String(e));
@@ -116,11 +117,12 @@ export function Settings({ desktop, close, onSpotifyChange }) {
               required={values.CheckUpdates}
               value={values.UpdateURL}
               onChange={(e) => update("UpdateURL", e.target.value)}
-              placeholder="https://…"
+              placeholder="https://github.com/szbaalint/itsMyMusic/releases"
             />
             <p>
-              A beállításokat elmentjük. Az automatikus verzióellenőrzés egy
-              későbbi kiadásban lesz elérhető.
+              Indításkor és mentés után ellenőrizzük a GitHub-kiadásokat.
+              Új verziónál a felső sávban megjelenő nyíl a kiadások oldalát
+              nyitja meg a böngészőben.
             </p>
           </fieldset>
           <fieldset disabled={waiting}>

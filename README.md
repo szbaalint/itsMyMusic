@@ -39,7 +39,7 @@ A megnyitott lista neve melletti szürke Spotify-ikonra kattintva elmentheted a 
 A kezdőképernyő és a gyűjtemény fejlécében a fogaskerék nyitja meg a beállításokat. A **Mentés** után a következő letöltés már az új beállításokkal indul.
 
 - **Párhuzamos letöltés** – alapból négy fájl tölthető le egyszerre. A szálak száma 1 és 32 között állítható. Kikapcsolva a letöltések egymás után futnak. A beállítás az optimalizáló varázslóra és a teljes mappa letöltésére is érvényes.
-- **Frissítések ellenőrzése** és **Update cím** – a kapcsoló alapból ki van kapcsolva. Bekapcsolásához HTTP vagy HTTPS cím szükséges. A program egyelőre csak menti ezeket az adatokat, verzióellenőrzést és letöltést még nem indít.
+- **Frissítések ellenőrzése** és **Update cím** – alapból kikapcsolva. Bekapcsolva induláskor és a beállítások mentése után a program a GitHub API-n keresztül keresi a legnagyobb stabil verziószámot. Az alapértelmezett cím https://github.com/szbaalint/itsMyMusic/releases. Újabb verzió esetén a Beállítások melletti felfelé mutató nyílra kattintva a kiadások oldala nyílik meg az alapértelmezett böngészőben. A letöltés és a telepítés kézi.
 - **Home mappa** – alapból `%APPDATA%\itsMyMusic`. A program a kiválasztott mappába menti a `settings.json` fájlt és átmásolja a legutóbbi gyűjtemény útvonalát, a mappajelöléseket és a lejátszási listákat. A régi példányok megmaradnak. Az alapértelmezett helyen lévő `home.txt` alapján mindkét kiadás megtalálja az aktív mappát.
 
 ### Naplózás

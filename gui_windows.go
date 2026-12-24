@@ -22,6 +22,7 @@ import (
 	"itsMyMusic/internal/applog"
 	"itsMyMusic/internal/organizer"
 	"itsMyMusic/internal/spotify"
+	"itsMyMusic/internal/update"
 )
 
 //go:embed all:frontend/dist
@@ -84,6 +85,26 @@ func (d *Desktop) SavePreferences(p organizer.Preferences) (opErr error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return organizer.SavePreferences(p)
+}
+
+func (d *Desktop) CheckForUpdates() (version string, err error) {
+	defer applog.Operation("Frissítések ellenőrzése")(&err)
+	p, err := d.Preferences()
+	if err != nil || !p.CheckUpdates {
+		return "", err
+	}
+	return update.Check(d.ctx, p.UpdateURL, appVersion)
+}
+
+func (d *Desktop) OpenReleases() error {
+	p, err := d.Preferences()
+	if err != nil {
+		return err
+	}
+	if !p.CheckUpdates || !update.ValidURL(p.UpdateURL) {
+		return fmt.Errorf("Ellenőrizd a frissítési beállításokat.")
+	}
+	return browser.OpenURL(p.UpdateURL)
 }
 
 func (d *Desktop) ChooseHome() (string, error) {

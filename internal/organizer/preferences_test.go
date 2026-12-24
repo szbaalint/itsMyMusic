@@ -31,7 +31,7 @@ func TestPreferencesMigration(t *testing.T) {
 	p.Home = filepath.Join(t.TempDir(), "Saját mappa")
 	p.Threads = 7
 	p.CheckUpdates = true
-	p.UpdateURL = "https://example.org/latest.exe"
+	p.UpdateURL = "https://github.com/example/music/releases"
 	if err := SavePreferences(p); err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestPreferencesRejectInvalid(t *testing.T) {
 	}
 	invalid = p
 	invalid.CheckUpdates = true
-	for _, url := range []string{"", "hello", "file:///update.exe", "https://"} {
+	for _, url := range []string{"", "hello", "https://example.org/latest.exe", "file:///update.exe", "https://"} {
 		invalid.UpdateURL = url
 		if SavePreferences(invalid) == nil {
 			t.Fatal(url)

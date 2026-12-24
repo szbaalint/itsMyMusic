@@ -10,6 +10,7 @@ import {
   ListPlus,
   ListMinus,
   Settings as SettingsIcon,
+  ArrowUpCircle,
   FolderOpen,
   FolderTree,
   Search,
@@ -107,6 +108,18 @@ export function App() {
       .then(setPrevious)
       .catch((e) => setNotice(String(e)));
   }, []);
+  const [updateVersion, setUpdateVersion] = useState("");
+  const [updateRevision, recheckUpdates] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setUpdateVersion("");
+    api().CheckForUpdates()
+      .then((version) => {
+        if (active) setUpdateVersion(version);
+      })
+      .catch((error) => console.warn("Frissítés ellenőrzése", error));
+    return () => { active = false; };
+  }, [updateRevision]);
   const [panel, setPanel] = useState("library");
   const [lists, setLists] = useState([]);
   const [playlistID, setPlaylistID] = useState("");
@@ -671,11 +684,21 @@ export function App() {
     return () => window.removeEventListener("keydown", key);
   });
   const settingsButton = (
-    <IconButton
-      icon={SettingsIcon}
-      label="Beállítások"
-      onClick={() => setMenu("settings")}
-    />
+    <div className="flex items-center gap-2">
+      {updateVersion && (
+        <IconButton
+          icon={ArrowUpCircle}
+          label={`Frissítés érhető el (${updateVersion}) – GitHub-kiadások megnyitása`}
+          style={{ color: "var(--accent)" }}
+          onClick={() => api().OpenReleases().catch((e) => setNotice(String(e)))}
+        />
+      )}
+      <IconButton
+        icon={SettingsIcon}
+        label="Beállítások"
+        onClick={() => setMenu("settings")}
+      />
+    </div>
   );
   const theme = (
     <IconButton
@@ -1185,6 +1208,7 @@ export function App() {
         <Settings
           desktop={api()}
           close={() => setMenu("")}
+          onSaved={() => recheckUpdates((n) => n + 1)}
           onSpotifyChange={() => refreshSpotify((n) => n + 1)}
         />
       )}

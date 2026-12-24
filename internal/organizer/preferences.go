@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"itsMyMusic/internal/update"
 )
 
 type Preferences struct {
@@ -94,7 +96,7 @@ func activeHome() (string, error) {
 
 func LoadPreferences() (Preferences, error) {
 	home, err := activeHome()
-	p := Preferences{Parallel: true, Threads: 4, Home: home}
+	p := Preferences{Parallel: true, Threads: 4, Home: home, UpdateURL: update.DefaultURL}
 	if err != nil {
 		return p, err
 	}
@@ -106,6 +108,9 @@ func LoadPreferences() (Preferences, error) {
 		return p, err
 	}
 	err = json.Unmarshal(data, &p)
+	if p.UpdateURL == "" {
+		p.UpdateURL = update.DefaultURL
+	}
 	p.Home = home
 	return p, err
 }
@@ -144,7 +149,10 @@ func SavePreferences(p Preferences) error {
 	if p.Threads < 1 || p.Threads > 32 {
 		return fmt.Errorf("A letöltési szálak száma 1 és 32 közötti egész szám legyen")
 	}
-	if p.UpdateURL != "" || p.CheckUpdates {
+	if p.CheckUpdates && !update.ValidURL(p.UpdateURL) {
+		return fmt.Errorf("GitHub-kiadási címet adj meg, például %s", update.DefaultURL)
+	}
+	if p.UpdateURL != "" {
 		u, err := url.ParseRequestURI(p.UpdateURL)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
 			return fmt.Errorf("Adj meg érvényes HTTP vagy HTTPS frissítési címet")
