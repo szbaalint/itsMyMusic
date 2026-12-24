@@ -90,6 +90,7 @@ export function App() {
     [menu, setMenu] = useState(""),
     [expanded, setExpanded] = useState(new Set([0]));
   const [requestedFolder, setFolder] = useState(0),
+    [folderQuery, setFolderQuery] = useState(""),
     [hideOptimized, setHideOptimized] = useState(false),
     [profile, setProfile] = useState(null),
     [tab, setTab] = useState("folders"),
@@ -335,9 +336,11 @@ export function App() {
       ? revision
       : 0,
   ]);
+  const filterText = tab === "folders" ? folderQuery.trim() : "";
+  useEffect(() => setFolderQuery(""), [folder, lib?.Root]);
   const rows = useMemo(
-    () => visibleEntries(sortedRows, filtering),
-    [sortedRows, filtering, filtering ? revision : 0],
+    () => visibleEntries(sortedRows, filtering, filterText),
+    [sortedRows, filtering, filterText, filtering || filterText ? revision : 0],
   );
   const hiddenCount = sortedRows.length - rows.length;
   const loc = playingList
@@ -345,9 +348,12 @@ export function App() {
     : results
       ? "results"
       : folder;
-  const selection = filtering
-    ? selected[loc]?.filter((id) => !lib.rows[id].Optimized)
-    : selected[loc];
+  const selection = useMemo(() => {
+    const ids = selected[loc];
+    if (!ids || !hiddenCount) return ids;
+    const visible = new Set(rows.map((entry) => entry.ID));
+    return ids.filter((id) => visible.has(id));
+  }, [selected, loc, hiddenCount, rows]);
   const selectedIds = useMemo(() => new Set(selection), [selection]);
   const multiple = selectedIds.size > 1;
   const index =
@@ -620,7 +626,7 @@ export function App() {
     function key(e) {
       if (
         document.querySelector("dialog[open]") ||
-        e.target.closest?.(".mini-player")
+        e.target.closest?.(".mini-player, .folder-filter")
       )
         return;
       if (picker) {
@@ -1057,24 +1063,6 @@ export function App() {
                         ))
                       )}
                     </div>
-                    {tab === "folders" && (
-                      <label
-                        className={cx("folder-filter", filtering && "active")}
-                      >
-                        <Filter aria-hidden="true" />
-                        <input
-                          type="checkbox"
-                          checked={hideOptimized}
-                          onChange={(event) =>
-                            setHideOptimized(event.target.checked)
-                          }
-                        />
-                        Optimalizált mappák szűrése
-                        {filtering && (
-                          <span aria-live="polite">{hiddenCount} rejtve</span>
-                        )}
-                      </label>
-                    )}
                   </div>
                   {link &&
                     spotify?.link === link &&
@@ -1120,7 +1108,43 @@ export function App() {
                       ))}
                     </details>
                   )}
-                  <div className="tools">
+                  {tab === "folders" && (
+                    <div
+                      className={cx(
+                        "folder-filter",
+                        (filtering || filterText) && "active",
+                      )}
+                    >
+                      <label className="search">
+                        <Filter aria-hidden="true" />
+                        <input
+                          type="search"
+                          aria-label="Szűrés az aktuális mappában"
+                          placeholder="Szűrés a mappában…"
+                          value={folderQuery}
+                          onChange={(event) =>
+                            setFolderQuery(event.target.value)
+                          }
+                        />
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={hideOptimized}
+                          onChange={(event) =>
+                            setHideOptimized(event.target.checked)
+                          }
+                        />
+                        Optimalizált mappák szűrése
+                      </label>
+                      {(filtering || filterText) && (
+                        <span aria-live="polite">{hiddenCount} rejtve</span>
+                      )}
+                    </div>
+                  )}
+                  <div
+                    className={cx("tools", tab === "folders" && "justify-end")}
+                  >
                     {playingList ? (
                       <span className="playlist-hint">
                         A sorrend módosításához húzd a számot a kívánt helyre.
@@ -1172,7 +1196,7 @@ export function App() {
                         label="Oszlopok"
                         icon={Columns3}
                         onClick={() => setMenu("columns")}
-                        className="ml-auto"
+                        className={results ? "ml-auto" : ""}
                       />
                     )}
                   </div>
@@ -1202,6 +1226,7 @@ export function App() {
                       sort,
                       setSort,
                     }}
+                    filterText={filterText}
                     filteredOut={hiddenCount}
                     selected={index}
                     view={loc}

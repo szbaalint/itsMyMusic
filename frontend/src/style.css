@@ -281,19 +281,19 @@ section {
 }
 .folder-filter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
-  margin-right: 12px;
+  gap: 8px 14px;
+  margin: 0 15px 10px;
   padding: 7px 10px;
-  white-space: nowrap;
   border: 1px solid var(--line);
   border-radius: 8px;
-  cursor: pointer;
   font-size: 13px;
   color: var(--soft);
 }
-.folder-filter:hover {
-  background: var(--hover);
+.folder-filter .search {
+  width: min(300px, 100%);
+  height: 32px;
 }
 .folder-filter.active {
   background: var(--active);

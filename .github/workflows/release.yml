@@ -27,6 +27,19 @@ jobs:
           fi
           echo "revisions=$(echo "$revisions" | jq -Rsc 'split("\n") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
 
+  backfill:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Replace legacy release descriptions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/release_notes.py --backfill
+
   release:
     needs: commits
     if: needs.commits.outputs.revisions != '[]'
@@ -57,6 +70,8 @@ jobs:
           manifest=$(sed 's/\r$//' manifest.MF)
           [[ "$manifest" =~ ^version=([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "Invalid manifest.MF"; exit 1; }
           echo "VERSION=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+      - name: Prepare release notes
+        run: python3 .github/release_notes.py > "$RUNNER_TEMP/notes.md"
       - name: Build frontend
         run: |
           npm --prefix frontend ci
@@ -89,5 +104,5 @@ jobs:
             fi
             gh release create "$tag" "${assets[@]}" --target "$REVISION" --latest="$latest" \
               --title "itsMyMusic $VERSION (${REVISION:0:12})" \
-              --notes "Windows x64 · Telepítő (Setup.exe) és hordozható EXE (itsMyMusic-portable.exe). A grafikus felülethez Microsoft Edge WebView2 Runtime szükséges."
+              --notes-file "$RUNNER_TEMP/notes.md"
           fi

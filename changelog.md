@@ -1,0 +1,38 @@
+# Változásnapló
+
+## 0.3.0
+
+- A Mappák nézetben gépelés közben szűrhetsz nevekre és zenei címkékre. Több szót is megadhatsz, tetszőleges sorrendben.
+- A szűrők balra, a műveletgombok alájuk, jobbra kerültek.
+
+## 0.3.0 (7f319a8a8984)
+
+- Az optimalizált mappák elrejthetők a táblázatban és a mappafában. A szűrő jelzi az elrejtett almappák számát.
+- A keresés és a lejátszási listák szűrés közben is a teljes gyűjteményt használják.
+
+## 0.2.2
+
+- A fájlok és mappák a jobb gombos menüből, közvetlenül a táblázatban átnevezhetők.
+- A program kiszűri a tiltott karaktereket, és névütközéskor megőrzi mindkét elemet.
+
+## 0.2.1 (211d742db22f)
+
+- A frissítés gomb már közvetlenül letölti a telepítőt, ellenőrzi a méretét és az SHA-256 ellenőrzőösszegét, majd elindítja.
+- A korábbi 0.2.1-es kiadásról egyszer kézzel kell frissíteni.
+
+## 0.2.1 (58d0dc983737)
+
+- Megjelent a Windows-telepítő és a külön letölthető hordozható változat.
+- A telepítőből Start menü-parancsikon is létrehozható.
+
+## 0.2.0
+
+- A verziószám 0.2.0-ra változott. A legutóbbi 0.1.1-es kiadáshoz képest a funkciók változatlanok.
+
+## 0.1.1 (0480f0770a52)
+
+- A beállításokban bekapcsolható az új stabil verziók keresése. A frissítés gomb megnyitja a GitHub kiadási oldalát.
+
+## 0.1.1 (2540d8ecdcc8)
+
+- A Windows x64-es grafikus és konzolos változat közös ZIP-csomagban tölthető le.

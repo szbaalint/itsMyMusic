@@ -29,6 +29,7 @@ export function Grid({
   selected,
   selectedIds,
   filteredOut,
+  filterText,
   select,
   activate,
   folderMenu,
@@ -64,7 +65,7 @@ export function Grid({
     if (y < el.scrollTop) el.scrollTop = y;
     else if (y + rowHeight > el.scrollTop + height - 36)
       el.scrollTop = y + rowHeight - height + 36;
-  }, [selected, height, view]);
+  }, [selected, height, view, filterText]);
   const start = Math.max(0, Math.floor(scroll / rowHeight) - 6);
   const visible = rows.slice(start, start + Math.ceil(height / rowHeight) + 14);
   const folderWidth = useMemo(
@@ -308,7 +309,7 @@ export function Grid({
       {!rows.length && (
         <div className="empty">
           <Search />
-          {view === "results"
+          {filterText || view === "results"
             ? "Nincs találat"
             : String(view).startsWith("playlist-")
               ? "A listához a mappákból vagy a találatokból adhatsz zenét jobb kattintással."

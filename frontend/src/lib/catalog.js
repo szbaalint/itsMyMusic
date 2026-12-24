@@ -125,30 +125,34 @@ export function selectRows(rows, previous, id, additive) {
 export function searchEntries(rows, query) {
   const terms = query.toLowerCase().match(/\S+/g);
   if (!terms || !rows) return [];
-  return rows.filter((entry) => {
-    if (!(entry.Parent >= 0) || entry.Problem) return false;
-    const name = entry.Name.toLowerCase();
-    let tags;
-    return terms.every((term) => {
-      if (name.includes(term)) return true;
-      if (entry.Dir) return false;
-      tags ??= [
-        entry.Artist,
-        entry.Title,
-        entry.Album,
-        entry.AlbumArtist,
-        entry.CatalogNumber,
-        entry.Year,
-        entry.Length,
-        entry.InitialKey,
-        entry.BPM,
-        camelot(entry.InitialKey),
-        entry.TrackNumber > 0 ? entry.TrackNumber : "",
-      ]
-        .join(" ")
-        .toLowerCase();
-      return tags.includes(term);
-    });
+  return rows.filter(
+    (entry) =>
+      entry.Parent >= 0 && !entry.Problem && matchesTerms(entry, terms),
+  );
+}
+
+function matchesTerms(entry, terms) {
+  const name = entry.Name.toLowerCase();
+  let tags;
+  return terms.every((term) => {
+    if (name.includes(term)) return true;
+    if (entry.Dir) return false;
+    tags ??= [
+      entry.Artist,
+      entry.Title,
+      entry.Album,
+      entry.AlbumArtist,
+      entry.CatalogNumber,
+      entry.Year,
+      entry.Length,
+      entry.InitialKey,
+      entry.BPM,
+      camelot(entry.InitialKey),
+      entry.TrackNumber > 0 ? entry.TrackNumber : "",
+    ]
+      .join(" ")
+      .toLowerCase();
+    return tags.includes(term);
   });
 }
 
@@ -162,10 +166,14 @@ export function cleanName(value) {
   return value.replace(/[\x00-\x1f<>:"/\\|?*]/g, "");
 }
 
-export function visibleEntries(entries, hideOptimized) {
-  return hideOptimized
-    ? entries.filter((entry) => !entry.Dir || !entry.Optimized)
-    : entries;
+export function visibleEntries(entries, hideOptimized, query = "") {
+  const terms = query.toLowerCase().match(/\S+/g);
+  if (!hideOptimized && !terms) return entries;
+  return entries.filter(
+    (entry) =>
+      !(hideOptimized && entry.Dir && entry.Optimized) &&
+      (!terms || matchesTerms(entry, terms)),
+  );
 }
 
 // Keep the collection root accessible even if it is marked as optimized.

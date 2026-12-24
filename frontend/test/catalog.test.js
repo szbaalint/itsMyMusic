@@ -186,3 +186,13 @@ test("hidden ancestors move the folder view to the nearest visible parent", () =
   assert.equal(visibleFolder(rows, 3), 0);
   assert.equal(visibleFolder(rows, 0), 0);
 });
+
+test("folder filter combines words, metadata and optimized visibility", () => {
+  const folder = { Dir: true, Name: "Blue Moon", Optimized: true };
+  const song = { Name: "Moon.mp3", Artist: "Blue Band" };
+  const rows = [folder, song, { Name: "Blue.mp3" }];
+  assert.deepEqual(visibleEntries(rows, false, "  MOo   blu "), [folder, song]);
+  assert.deepEqual(visibleEntries(rows, true, "blue moon"), [song]);
+  assert.deepEqual(visibleEntries(rows, false, "moon sun"), []);
+  assert.equal(visibleEntries(rows, false, "  "), rows);
+});

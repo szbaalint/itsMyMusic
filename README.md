@@ -65,7 +65,9 @@ A program induláskor az EXE mellett létrehozza a `logs` mappát, ha a könyvt�
 
 A mappalistában és a bal oldali fában az üres kör jelzi a még nem optimalizált mappát. A körre kattintva zöld pipát tehetsz a mappához, a pipára kattintva törölheted a jelölést. A jelölés önmagában nem indít rendezést. Áthelyezéskor a célmappa és a gyűjteményen belüli hozzá tartozó legfelső mappa (általában az előadó) is pipát kap. A jelölések az adott számítógépen, felhasználónként, útvonal alapján maradnak meg a Home mappa `optimized-folders.json` fájljában.
 
-A **Mappák** fejlécében az **Optimalizált mappák szűrése** jelölőnégyzettel elrejtheted a pipás mappákat a táblázatban és a bal oldali fában. A kiemelt szűrő az aktuális mappában elrejtett közvetlen almappák számát mutatja. Ha az éppen megnyitott mappa is rejtetté válik, a legközelebbi látható szülőmappa jelenik meg. A keresés és a lejátszási listák továbbra is az egész gyűjteményt használják.
+A **Mappák** nézetben a gombok feletti szűrő gépelés közben szűkíti az aktuális mappa táblázatát. Minden szónak szerepelnie kell a névben vagy a már beolvasott zenei címkékben. A sorrend és a kis- és nagybetűk nem számítanak, szórészlet is elég. Például a `moon blu` szűrés megtalálja a `Blue Moon` mappát is. Mappaváltáskor a szöveg törlődik.
+
+Az **Optimalizált mappák szűrése** jelölőnégyzettel elrejtheted a pipás mappákat a táblázatban és a bal oldali fában. A kiemelt szűrő a két feltétellel összesen elrejtett táblázatsorok számát mutatja. Ha az éppen megnyitott mappa is rejtetté válik, a legközelebbi látható szülőmappa jelenik meg. A keresés és a lejátszási listák továbbra is az egész gyűjteményt használják.
 
 A jobb szélen lévő **Optimalizáció** gombbal indíthatod a varázslót. A jobb felső × bármelyik lépésben bezárja és elveti az előnézetet.
 
