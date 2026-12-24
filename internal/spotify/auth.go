@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -22,7 +23,16 @@ const callbackPath = "/spotify/callback"
 const Redirect = "http://" + callbackHost + callbackPath
 const accounts = "https://accounts.spotify.com"
 
-const clientID = "17b6be8a0be746e7a36143af64f2e875"
+const defaultClientID = "17b6be8a0be746e7a36143af64f2e875"
+
+var clientID = configuredClientID()
+
+func configuredClientID() string {
+	if id := strings.TrimSpace(os.Getenv("SPOTIFY_CLIENT_ID")); id != "" {
+		return id
+	}
+	return defaultClientID
+}
 
 var ErrLogin = errors.New("A Spotify eléréséhez jelentkezz be a Beállításokban.")
 

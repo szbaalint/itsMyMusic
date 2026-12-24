@@ -30,8 +30,10 @@ func reply(code int, body string) (*http.Response, error) {
 	return &http.Response{StatusCode: code, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
 }
 
-const testID = "17b6be8a0be746e7a36143af64f2e875"
+const testID = "test-client-id"
 const playlist = "0123456789ABCDEFGHIJKL"
+
+func init() { clientID = testID }
 
 func TestPKCEFlow(t *testing.T) {
 	store := &memoryStore{}
@@ -153,7 +155,7 @@ func TestInvalidGrantAndAccessDenied(t *testing.T) {
 	}
 }
 
-func TestFixedClientID(t *testing.T) {
+func TestConfiguredClientID(t *testing.T) {
 	c := New(&memoryStore{credentials{"other", "old"}})
 	status, err := c.Status()
 	if err != nil || status.Connected || status.ClientID != testID {
@@ -161,5 +163,16 @@ func TestFixedClientID(t *testing.T) {
 	}
 	if _, err = c.token(context.Background(), ""); !errors.Is(err, ErrLogin) {
 		t.Fatal(err)
+	}
+}
+
+func TestClientIDOverride(t *testing.T) {
+	t.Setenv("SPOTIFY_CLIENT_ID", "  ")
+	if configuredClientID() != defaultClientID {
+		t.Fatal("expected built-in client ID")
+	}
+	t.Setenv("SPOTIFY_CLIENT_ID", " custom ")
+	if configuredClientID() != "custom" {
+		t.Fatal("expected custom client ID")
 	}
 }

@@ -450,7 +450,7 @@ func main() {
 	}
 	d := &Desktop{spotify: spotify.New(spotify.WindowsStore{})}
 	err = wails.Run(&options.App{
-		Title: "itsMyMusic", Width: 1340, Height: 840, MinWidth: 900, MinHeight: 540,
+		Title: "itsMyMusic " + appVersion, Width: 1340, Height: 840, MinWidth: 900, MinHeight: 540,
 		BackgroundColour: options.NewRGB(16, 19, 25),
 		AssetServer:      &assetserver.Options{Assets: web},
 		Windows:          &windows.Options{Theme: windows.Dark},

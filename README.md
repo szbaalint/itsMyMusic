@@ -187,3 +187,9 @@ Ha a konzol nem támogatja a nyílbillentyűs böngészést, a következő paran
 go test -buildvcs=false ./...
 go build -buildvcs=false -trimpath -ldflags="-s -w" -o itsMyMusic-Console.exe .
 ```
+
+## Automatikus Windows-kiadások
+
+A verziót a gyökérben lévő [manifest.MF](manifest.MF) adja meg `version=0.1.1` formában. A verzió emeléséhez ezt a fájlt módosítsd. A fordító mindkét EXE-be beágyazza a verziót, amelyet az ablak címsorában vagy az `itsMyMusic-Console.exe --version` paranccsal ellenőrizhetsz.
+
+A GitHub Actions a `main` ágra küldött commitokhoz külön kiadásokat készít. Az első feltöltéskor az ág aktuális állapotát fordítja le. Később több commit együttes feltöltésekor a főág első szülő szerinti történetét követi, így egy merge egy kiadást eredményez. A címke a verziót és a commit rövid azonosítóját tartalmazza. A ZIP neve például `itsMyMusic-0.1.1.zip`. A két önálló EXE közül elég a használni kívántat kicsomagolni.

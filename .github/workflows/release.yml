@@ -1,0 +1,89 @@
+name: Windows release
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  commits:
+    runs-on: ubuntu-latest
+    outputs:
+      revisions: ${{ steps.list.outputs.revisions }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: list
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "$BEFORE^{commit}"; then
+            revisions="$GITHUB_SHA"
+          else
+            revisions=$(git rev-list --first-parent --reverse "$BEFORE..$GITHUB_SHA")
+          fi
+          echo "revisions=$(echo "$revisions" | jq -Rsc 'split("\n") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: commits
+    if: needs.commits.outputs.revisions != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: ${{ fromJSON(needs.commits.outputs.revisions) }}
+    env:
+      REVISION: ${{ matrix.revision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Read version
+        run: |
+          manifest=$(sed 's/\r$//' manifest.MF)
+          [[ "$manifest" =~ ^version=([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "Invalid manifest.MF"; exit 1; }
+          echo "VERSION=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+      - name: Build frontend
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+      - name: Build Windows x64 binaries
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: '0'
+        run: |
+          go build -buildvcs=false -trimpath -tags gui,desktop,production -ldflags="-s -w -H windowsgui" -o itsMyMusic.exe .
+          go build -buildvcs=false -trimpath -ldflags="-s -w" -o itsMyMusic-Console.exe .
+          python3 -m zipfile -c "itsMyMusic-$VERSION.zip" itsMyMusic.exe itsMyMusic-Console.exe
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$VERSION-${REVISION:0:12}"
+          archive="itsMyMusic-$VERSION.zip"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$archive" --clobber
+          else
+            latest=false
+            if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" == "$REVISION" ]]; then
+              latest=true
+            fi
+            gh release create "$tag" "$archive" --target "$REVISION" --latest="$latest" \
+              --title "itsMyMusic $VERSION (${REVISION:0:12})" \
+              --notes "Windows x64 · itsMyMusic.exe + itsMyMusic-Console.exe. A grafikus felülethez Microsoft Edge WebView2 Runtime szükséges."
+          fi

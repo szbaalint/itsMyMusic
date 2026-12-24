@@ -1,15 +1,18 @@
 # Spotify összekapcsolása
 
-## Egyszeri beállítás
+A beépített Client ID használatához válaszd a **Beállítások → Spotify → Spotify összekapcsolása** lehetőséget. Fejlesztői módban az alkalmazás kezelőjének engedélyeznie kell a fiókodat.
 
-1. A [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) felületén az alkalmazás kezelője a `17b6be8a0be746e7a36143af64f2e875` azonosítójú alkalmazást állítsa be. Ha a Spotify fejlesztői módban felhasználói engedélyezést kér, add hozzá a bejelentkezéshez használt fiókot is.
+## Saját Spotify-alkalmazás használata (opcionális)
+
+1. A [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) felületén hozz létre saját alkalmazást. Ha a Spotify fejlesztői módban felhasználói engedélyezést kér, add hozzá a bejelentkezéshez használt fiókot is.
 2. Az alkalmazás **Redirect URIs** beállításaihoz add hozzá az alábbi címet pontosan ebben a formában, és mentsd el.
 
    ```text
    http://127.0.0.1:43821/spotify/callback
    ```
 
-3. Az itsMyMusic alkalmazásban a **Beállítások → Spotify** részen kattints a **Spotify összekapcsolása** gombra. A Client ID be van építve. Ha korábban más azonosítóval jelentkeztél be, újra engedélyezned kell a kapcsolatot.
+3. A Windows felhasználói környezeti változói között állítsd be a `SPOTIFY_CLIENT_ID` értékét a Dashboardon látható Client ID-ra. Client Secret nem szükséges. Indítsd újra az alkalmazást. A változó törlésével visszaáll a beépített azonosító.
+4. Az itsMyMusic alkalmazásban a **Beállítások → Spotify** részen kattints a **Spotify összekapcsolása** gombra. Ha korábban más azonosítóval jelentkeztél be, újra engedélyezned kell a kapcsolatot.
 4. A Windows alapértelmezett böngészőjében jelentkezz be, majd engedélyezd az olvasási hozzáférést. A böngésző visszairányítja a választ az alkalmazásnak. Az itsMyMusic alkalmazásban a zöld pipa és az **Összekapcsolva** felirat jelzi a sikert. Az ablakot bezárhatod. A kapcsolat mentése azonnali, a többi beállítás mentésétől független.
 
 ## Listák

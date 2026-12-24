@@ -1,0 +1,13 @@
+/logs/
+*.log
+*.exe
+*.dpapi
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+node_modules/
+/itsMyMusic-*.zip
