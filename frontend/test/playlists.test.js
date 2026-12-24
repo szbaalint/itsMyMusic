@@ -6,6 +6,7 @@ import {
   mixedKeys,
   reorderMixed,
   playlistContent,
+  filterPlaylist,
   dropPosition,
 } from "../src/lib/playlists.js";
 
@@ -118,4 +119,20 @@ test("group local versions with Spotify and move them together", () => {
   ]);
   assert.equal(pairedRows([...rows, { ...song, ID: "spotify:a:2" }]).length, 3);
   assert.deepEqual(pairedRows([a, b, c]), [a, b, c]);
+});
+
+test("playlist filter uses only artist, title and album and keeps order", () => {
+  const a = {
+    Artist: "The Artist",
+    Title: "Blue Sky",
+    Album: "Night",
+    Name: "hidden.mp3",
+  };
+  const b = { Artist: "Blue", Title: "Night", Album: "Sky", Spotify: true };
+  const rows = [a, b, { Title: "Blue Sky" }];
+  assert.equal(filterPlaylist(rows, "  "), rows);
+  assert.deepEqual(filterPlaylist(rows, "  SKY niG blu "), [a, b]);
+  assert.deepEqual(filterPlaylist(rows, "art sky"), [a]);
+  assert.deepEqual(filterPlaylist(rows, "hidden"), []);
+  assert.equal(rows.length, 3);
 });

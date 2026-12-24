@@ -10,9 +10,11 @@ import (
 type Suggestion struct {
 	Value, Source string
 	manual        bool
+	original      string
 }
 
 var (
+	releaseTrack  = regexp.MustCompile(`^([0-9]{2,3})[ ._-]+(.+)$`)
 	filenameToken = regexp.MustCompile(`[\pL\pN]+`)
 	camelotKey    = regexp.MustCompile(`(?i)^(?:0?[1-9]|1[0-2])[ab]$`)
 	mixedBy       = regexp.MustCompile(`(?i)\bmixed\s+by\s+([^()\[\]]+)`)
@@ -196,6 +198,21 @@ func Suggest(tags Tags, filename, folder, parent string) map[string]Suggestion {
 		}
 	}
 	artist, title := splitCredit(stem)
+	// Album downloads often repeat the artist before the album and track.
+	if parts := names.Split(stem, 4); len(parts) == 4 && strings.EqualFold(parts[0], parts[1]) {
+		if track := releaseTrack.FindStringSubmatch(parts[3]); track != nil {
+			if n, _ := strconv.Atoi(track[1]); n > 0 {
+				title = track[2]
+				add("Album", tags.Album, parts[2], "Fájlnév")
+				if tags.TrackNumber <= 0 {
+					add("TrackNumber", "", strconv.Itoa(n), "Fájlnév")
+				}
+				if tags.Title == stem {
+					suggestions["Title"] = Suggestion{Value: title, Source: "Fájlnév", original: stem}
+				}
+			}
+		}
+	}
 	albumArtist, album, year, code := parseRelease(folder)
 	if albumArtist == "" && parent == "" && year == "" && code == "" {
 		// A bare collection root is not evidence of an album title.
@@ -211,7 +228,7 @@ func Suggest(tags Tags, filename, folder, parent string) map[string]Suggestion {
 	if trackArtist == "" {
 		trackArtist = suggestions["Artist"].Value
 	}
-	if cleaned := CleanTitle(trackArtist, tags.Title); cleaned != tags.Title {
+	if cleaned := CleanTitle(trackArtist, tags.Title); cleaned != tags.Title && suggestions["Title"].Value == "" {
 		suggestions["Title"] = Suggestion{Value: cleaned, Source: "Előadó eltávolítása a címből"}
 	} else if artist != "" || tags.Artist != "" || albumArtist != "" || numbered {
 		add("Title", tags.Title, CleanTitle(trackArtist, title), "Fájlnév")
@@ -224,7 +241,7 @@ func Suggest(tags Tags, filename, folder, parent string) map[string]Suggestion {
 	} else {
 		add("AlbumArtist", tags.AlbumArtist, trackArtist, "Előadó")
 	}
-	if !strings.EqualFold(album, "Unknown Album") {
+	if !strings.EqualFold(album, "Unknown Album") && suggestions["Album"].Value == "" {
 		add("Album", tags.Album, album, "Mappa")
 	}
 	add("CatalogNumber", tags.CatalogNumber, code, "Mappa")

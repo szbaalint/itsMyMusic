@@ -26,12 +26,14 @@ type Plan struct {
 	GroupByAlbum  bool
 	Collection    bool
 	MainFolder    string
+	MainFolders   []string
 	Choices       []AlbumChoice
 	ID            int
 	Items         []Proposal
 	Conflicts     []Conflict
 	Removed       []string
 	originals     []Proposal
+	decisions     map[string]ConflictDecision
 	Count         int
 	root          string
 }
@@ -134,6 +136,7 @@ func (c *Catalog) PlanLayout(ids []int, collection bool, mainFolder string, grou
 		return nil, err
 	}
 	p := &Plan{root: c.Library.Root, Items: []Proposal{}}
+	p.MainFolders, _ = mainFolderHistory()
 
 	for _, e := range c.Library.Entries {
 		if e.Dir || !selected[e.Parent] {
@@ -268,6 +271,7 @@ func (p *Plan) resolve() {
 		}
 		p.compare(group)
 	}
+	p.restoreDecisions()
 }
 
 func (item *Proposal) analyze(root, path string) {

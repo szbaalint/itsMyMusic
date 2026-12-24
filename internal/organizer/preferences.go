@@ -189,13 +189,13 @@ func SavePreferences(p Preferences) error {
 			return err
 		}
 		if !known {
-			for _, name := range []string{"last-folder.txt", "optimized-folders.json", "playlists.json"} {
+			for _, name := range []string{"last-folder.txt", "optimized-folders.json", "playlists.json", mainFoldersFile} {
 				if _, err := os.Lstat(filepath.Join(p.Home, name)); !os.IsNotExist(err) {
 					return fmt.Errorf("A célmappában már van %s fájl. Válassz külön mappát", name)
 				}
 			}
 		}
-		for _, name := range []string{"last-folder.txt", "optimized-folders.json", "playlists.json"} {
+		for _, name := range []string{"last-folder.txt", "optimized-folders.json", "playlists.json", mainFoldersFile} {
 			data, err := os.ReadFile(filepath.Join(old, name))
 			if os.IsNotExist(err) {
 				continue

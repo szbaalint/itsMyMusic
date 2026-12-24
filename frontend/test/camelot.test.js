@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { camelot } from "../src/lib/camelot.js";
+import { camelot, keyMatch, bpmMatch } from "../src/lib/camelot.js";
 
 const matrix = [
   ["1A", "6m", "A♭ minor", "G♯ minor"],
@@ -50,4 +50,33 @@ test("short names, unknown and absent values", () => {
     [null, ""],
   ])
     assert.equal(camelot(input), expected, input);
+});
+
+test("playlist keys match Camelot neighbors, including wraparound", () => {
+  assert.equal(keyMatch("Am", "8A"), "exact");
+  assert.equal(keyMatch("Am", "C major"), "compatible");
+  for (const mode of ["A", "B"]) {
+    for (let n = 1; n <= 12; n++) {
+      const code = n + mode;
+      assert.equal(keyMatch(code, (n % 12) + 1 + mode), "compatible");
+      assert.equal(keyMatch(code, ((n + 10) % 12) + 1 + mode), "compatible");
+      assert.equal(keyMatch(code, ((n + 1) % 12) + 1 + mode), "");
+    }
+  }
+  assert.equal(keyMatch("1A", "12B"), "");
+  assert.equal(keyMatch("bad", "bad"), "");
+  assert.equal(keyMatch("", "8B"), "");
+});
+
+test("playlist BPM compares both directions against the selected tempo", () => {
+  for (const value of ["122,5", 125, 127.5])
+    assert.equal(bpmMatch("125", value), "close");
+  for (const value of [118.75, 122.49, 127.51, 131.25])
+    assert.equal(bpmMatch(125, value), "near");
+  for (const value of [118.74, 131.26])
+    assert.equal(bpmMatch(125, value), "far");
+  for (const value of ["", null, undefined, "bad", 0, -1]) {
+    assert.equal(bpmMatch(125, value), "");
+    assert.equal(bpmMatch(value, 125), "");
+  }
 });

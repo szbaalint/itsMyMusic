@@ -43,6 +43,15 @@ export function playlistContent(list, rows, remote = null) {
   return { available, missing };
 }
 
+export function filterPlaylist(rows, query) {
+  const terms = query.toLowerCase().match(/\S+/g);
+  if (!terms) return rows;
+  return rows.filter((row) => {
+    const text = [row.Artist, row.Title, row.Album].join(" ").toLowerCase();
+    return terms.every((term) => text.includes(term));
+  });
+}
+
 export const playlistColumns = {
   InitialKey: "Kulcs",
   BPM: "BPM",

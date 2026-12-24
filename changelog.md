@@ -1,41 +1,50 @@
-# Változásnapló
+# Changelog
 
 ## 0.3.2
 
-- A felület alapértelmezetten angol. A beállításokban magyarra válthatsz, és a program újraindítás után is megjegyzi a választást.
+- Edit Tags shows live file counts. Select All, To update, Unchanged, or Skipped to review each group separately.
+- Edit Tags now offers updates based on file and folder names when embedded tags cannot be read, across all supported audio formats.
+- WAV files with binary NITR data can now be tagged without losing that data. Repeated-artist filenames can supply the album, track number, and title.
+- Edit Tags recognizes untagged PCM WAV files with a standard 44-byte header and offers suggestions from the filename and folder.
+- Open a file’s containing folder in File Explorer from the Folder column in Edit Tags, including for skipped files.
+- Organize Folders suggests previously used main folders and matches existing folder names as you type, regardless of case.
+- Filter the Folders view by download status or search a playlist by artist, title, and album.
+- Select a playlist track to highlight matching and compatible Camelot keys. BPM values appear green within 2%, yellow above 2% through 5%, and red beyond 5%.
+- Changing the destination folder or grouping now preserves your file conflict choices and custom filenames. Only new or invalidated conflicts need another decision.
+- The interface now defaults to English. You can switch to Hungarian in Settings. The app remembers your choice after restart.
 
 ## 0.3.1
 
-- Előadó és album szerinti rendezéskor a gyűjtőmappában is az album előadója alapján kerülnek közös mappába a közreműködős számok és a borító.
-- Optimalizáláskor az azonos célnevű, azonos tartalmú fájlokból egy példány marad.
-- Az eltérő változatokba belehallgathatsz, majd megtarthatsz egyet vagy külön néven mindegyiket. A törlendő forrásokat jóváhagyás előtt ellenőrizheted.
-- A WAV-fájlok címkéi is elemezhetők, javíthatók és menthetők. Az adatlapon a mintavétel, a csatornaszám és a bitmélység is látszik.
-- A zajos WAV-lejátszás megelőzéséhez a lejátszó a tömörítetlen hangot 16 bites PCM formátumban továbbítja.
+- When grouping by artist and album, the organizer now uses the album artist in collection folders too. This keeps tracks featuring guest artists together with the album cover.
+- When identical files share a destination path, the organizer keeps one copy.
+- If different files share a destination path, you can preview the tracks and keep one version or give each a unique name. Review the files marked for deletion before confirming.
+- You can now analyze, edit, and save WAV tags. File details also show the sample rate, channel count, and bit depth.
+- The player now streams uncompressed WAV audio as 16-bit PCM to prevent playback noise.
 
 ## 0.3.0
 
-- A Mappák nézetben gépelés közben szűrhetsz nevekre és zenei címkékre. Több szót is megadhatsz, tetszőleges sorrendben.
-- A szűrők balra, a műveletgombok alájuk, jobbra kerültek.
-- Az optimalizált mappák elrejthetők a táblázatban és a mappafában. A szűrő jelzi az elrejtett almappák számát.
-- A keresés és a lejátszási listák szűrés közben is a teljes gyűjteményt használják.
+- In the Folders view, filter names and music tags as you type. Enter multiple words in any order.
+- Filters now appear on the left, with action buttons aligned to the right below them.
+- You can hide optimized folders in both the table and the folder tree. The filter shows how many subfolders are hidden.
+- Search and playlists still use the full library while filters are active.
 
 ## 0.2.2
 
-- A fájlok és mappák a jobb gombos menüből, közvetlenül a táblázatban átnevezhetők.
-- A program kiszűri a tiltott karaktereket, és névütközéskor megőrzi mindkét elemet.
+- Right-click a file or folder to rename it directly in the table.
+- The app filters out invalid characters and preserves both items if the new name is already in use.
 
 ## 0.2.1
 
-- A frissítés gomb már közvetlenül letölti a telepítőt, ellenőrzi a méretét és az SHA-256 ellenőrzőösszegét, majd elindítja.
-- A korábbi 0.2.1-es kiadásról egyszer kézzel kell frissíteni.
-- Megjelent a Windows-telepítő és a külön letölthető hordozható változat.
-- A telepítőből Start menü-parancsikon is létrehozható.
+- The update button now downloads the installer, verifies its size and SHA-256 checksum, and launches it.
+- If you use the earlier 0.2.1 release, update manually once.
+- A Windows installer and a portable executable are now available as separate downloads.
+- The installer can create a Start menu shortcut.
 
 ## 0.2.0
 
-- A verziószám 0.2.0-ra változott. A legutóbbi 0.1.1-es kiadáshoz képest a funkciók változatlanok.
+- Updated the version number to 0.2.0. Features are unchanged from the latest 0.1.1 release.
 
 ## 0.1.1
 
-- A beállításokban bekapcsolható az új stabil verziók keresése. A frissítés gomb megnyitja a GitHub kiadási oldalát.
-- A Windows x64-es grafikus és konzolos változat közös ZIP-csomagban tölthető le.
+- You can enable checks for new stable versions in Settings. The update button opens the GitHub releases page.
+- The Windows x64 desktop and console applications are available together in one ZIP archive.

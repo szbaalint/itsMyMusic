@@ -2,6 +2,8 @@ package metadata
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,9 +17,39 @@ var properties = map[string]string{
 	"BPM": taglib.BPM, "InitialKey": taglib.InitialKey, "Year": taglib.Date, "TrackNumber": taglib.TrackNumber,
 }
 
+// Do not require TagLib to open a known tagless PCM file before its first edit.
+// After writing, always read the new tags back through TagLib.
+func existingTags(path string) (map[string][]string, bool, error) {
+	if strings.EqualFold(filepath.Ext(path), ".wav") {
+		f, err := os.Open(path)
+		if err != nil {
+			return nil, false, err
+		}
+		w, err := ParseWave(f)
+		f.Close()
+		if err != nil {
+			return nil, false, err
+		}
+		if w.plainPCM {
+			return nil, false, nil
+		}
+	}
+	return readProperties(path)
+}
+
+func readProperties(path string) (map[string][]string, bool, error) {
+	raw, err := taglib.ReadTags(path)
+	if err != nil && strings.EqualFold(filepath.Ext(path), ".wav") {
+		if recovered, e := waveInfo(path, nil, nil); e == nil {
+			return recovered, true, nil
+		}
+	}
+	return raw, false, err
+}
+
 // TagLib can expose container-specific fields the lightweight reader misses.
 func Supplement(path string, t *Tags) error {
-	raw, err := taglib.ReadTags(path)
+	raw, _, err := existingTags(path)
 	if err != nil {
 		return err
 	}
@@ -97,7 +129,7 @@ func (t Tags) Edit(changes map[string]Suggestion, field, value string) error {
 // WriteSuggestions edits the reviewed path in place. Failures after writing
 // cannot guarantee that the original file is unchanged.
 func WriteSuggestions(path string, suggestions map[string]Suggestion, check func() error) error {
-	before, err := taglib.ReadTags(path)
+	before, useInfo, err := existingTags(path)
 	if err != nil {
 		return err
 	}
@@ -129,7 +161,7 @@ func WriteSuggestions(path string, suggestions map[string]Suggestion, check func
 			continue
 		}
 		for _, value := range before[key] {
-			if field == "Title" && len(before[key]) == 1 && value != suggestion.Value && CleanTitle(artist, value) == suggestion.Value {
+			if field == "Title" && len(before[key]) == 1 && value != suggestion.Value && (CleanTitle(artist, value) == suggestion.Value || value == suggestion.original) {
 				continue
 			}
 			if strings.TrimSpace(value) != "" {
@@ -141,10 +173,15 @@ func WriteSuggestions(path string, suggestions map[string]Suggestion, check func
 	if err = check(); err != nil {
 		return err
 	}
-	if err = taglib.WriteTags(path, changes, 0); err != nil {
+	if useInfo {
+		_, err = waveInfo(path, changes, check)
+	} else {
+		err = taglib.WriteTags(path, changes, 0)
+	}
+	if err != nil {
 		return fmt.Errorf("Írási hiba, ellenőrizd a fájlt: %w", err)
 	}
-	after, err := taglib.ReadTags(path)
+	after, _, err := existingTags(path)
 	if err != nil {
 		return err
 	}

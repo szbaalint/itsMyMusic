@@ -99,3 +99,75 @@ func TestWaveINFO(t *testing.T) {
 		t.Fatal(tags, err)
 	}
 }
+
+func TestUntaggedPCMReview(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "01 - Artist - Title.wav")
+	data := waveFixture(make([]byte, 44100*4))
+	binary.LittleEndian.PutUint16(data[22:], 2)
+	binary.LittleEndian.PutUint32(data[24:], 44100)
+	binary.LittleEndian.PutUint32(data[28:], 44100*4)
+	binary.LittleEndian.PutUint16(data[32:], 4)
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The open handle alone suffices even if TagLib cannot reopen the path.
+	tags, err := metadata.ReadFile(f, filepath.Join(root, "unavailable.wav"))
+	f.Close()
+	if err != nil || tags.Length != "0:01" {
+		t.Fatal(tags, err)
+	}
+	c, err := ScanCatalog(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := c.ReviewTags([]int{0})
+	if err != nil || len(rows) != 1 || rows[0].Warning != "" || len(rows[0].Suggestions) == 0 {
+		t.Fatal(rows, err)
+	}
+}
+
+func TestBinaryWaveInfo(t *testing.T) {
+	dir := t.TempDir()
+	stem := "Artist - Artist - Album - 04 Track"
+	path := filepath.Join(dir, stem+".wav")
+	chunk := func(name string, payload []byte) []byte {
+		b := append([]byte(name), 0, 0, 0, 0)
+		binary.LittleEndian.PutUint32(b[4:], uint32(len(payload)))
+		b = append(b, payload...)
+		if len(payload)%2 != 0 {
+			b = append(b, 0)
+		}
+		return b
+	}
+	fields := append([]byte("INFO"), chunk("INAM", []byte(stem+"\x00"))...)
+	fields = append(fields, chunk("NITR", []byte("NTKB\xff\xfe\xff\x00"))...)
+	data := append(waveFixture(make([]byte, 128)), chunk("LIST", fields)...)
+	binary.LittleEndian.PutUint32(data[4:], uint32(len(data)-8))
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := ScanCatalog(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := c.ReviewTags([]int{0})
+	if err != nil || len(rows) != 1 || rows[0].Warning != "" {
+		t.Fatal(rows, err)
+	}
+	if result := c.SaveTags(rows); result.Saved != 1 {
+		t.Fatal(result)
+	}
+	tags, err := metadata.Read(path)
+	if err != nil || tags.Artist != "Artist" || tags.Title != "Track" || tags.Album != "Album" || tags.TrackNumber != 4 {
+		t.Fatal(tags, err)
+	}
+	after, err := os.ReadFile(path)
+	if err != nil || !bytes.Contains(after, data[44:]) {
+		t.Fatal("lost original WAV data or INFO", err)
+	}
+}

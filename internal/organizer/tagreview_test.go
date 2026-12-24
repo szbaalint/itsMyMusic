@@ -70,3 +70,38 @@ func TestResetTagColumn(t *testing.T) {
 		}
 	}
 }
+
+func TestNameFallbackWhenTagsUnreadable(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "Artist - Release (2024)")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, ext := range []string{".wav", ".flac"} {
+		if err := os.WriteFile(filepath.Join(dir, "02. Singer - Song"+ext), []byte("bad"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c, err := ScanCatalog(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := c.ReviewTags([]int{1})
+	if err != nil || len(rows) != 2 {
+		t.Fatal(rows, err)
+	}
+	for _, row := range rows {
+		if row.Warning != "" || !row.NameFallback || row.Suggestions["Artist"].Value != "Singer" || row.Suggestions["Album"].Value != "Release" || row.Suggestions["Title"].Value != "Song" {
+			t.Fatal(row)
+		}
+	}
+	result := c.SaveTags(rows)
+	if result.Saved != 0 || len(result.Failures) != 2 {
+		t.Fatal(result)
+	}
+	for _, row := range rows {
+		if b, err := os.ReadFile(c.paths[row.ID]); err != nil || string(b) != "bad" {
+			t.Fatal(err, string(b))
+		}
+	}
+}

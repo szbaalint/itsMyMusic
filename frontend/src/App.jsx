@@ -51,6 +51,7 @@ import { PlaylistPanel, PlaylistPicker } from "./components/Playlists.jsx";
 import {
   playlistColumns,
   playlistContent,
+  filterPlaylist,
   reorderMixed,
   trackPath,
 } from "./lib/playlists.js";
@@ -92,6 +93,8 @@ export function App() {
     [expanded, setExpanded] = useState(new Set([0]));
   const [requestedFolder, setFolder] = useState(0),
     [folderQuery, setFolderQuery] = useState(""),
+    [statusFilter, setStatusFilter] = useState("all"),
+    [playlistQuery, setPlaylistQuery] = useState(""),
     [hideOptimized, setHideOptimized] = useState(false),
     [profile, setProfile] = useState(null),
     [tab, setTab] = useState("folders"),
@@ -340,11 +343,29 @@ export function App() {
       ? revision
       : 0,
   ]);
-  const filterText = tab === "folders" ? folderQuery.trim() : "";
+  const filterText = playingList
+    ? playlistQuery.trim()
+    : tab === "folders"
+      ? folderQuery.trim()
+      : "";
+  const status = tab === "folders" ? statusFilter : "all";
+  const filterActive = filtering || !!filterText || status !== "all";
   useEffect(() => setFolderQuery(""), [folder, lib?.Root]);
+  useEffect(() => setPlaylistQuery(""), [playlistID]);
+  useEffect(() => setStatusFilter("all"), [lib?.Root]);
   const rows = useMemo(
-    () => visibleEntries(sortedRows, filtering, filterText),
-    [sortedRows, filtering, filterText, filtering || filterText ? revision : 0],
+    () =>
+      playingList
+        ? filterPlaylist(sortedRows, filterText)
+        : visibleEntries(sortedRows, filtering, filterText, status),
+    [
+      sortedRows,
+      playingList,
+      filtering,
+      filterText,
+      status,
+      filterActive ? revision : 0,
+    ],
   );
   const hiddenCount = sortedRows.length - rows.length;
   const loc = playingList
@@ -1151,36 +1172,62 @@ export function App() {
                       ))}
                     </details>
                   )}
-                  {tab === "folders" && (
+                  {(tab === "folders" || playingList) && (
                     <div
-                      className={cx(
-                        "folder-filter",
-                        (filtering || filterText) && "active",
-                      )}
+                      className={cx("folder-filter", filterActive && "active")}
                     >
                       <label className="search">
                         <Filter aria-hidden="true" />
                         <input
                           type="search"
-                          aria-label={tr("Szűrés az aktuális mappában")}
-                          placeholder={tr("Szűrés a mappában…")}
-                          value={folderQuery}
+                          aria-label={
+                            playingList
+                              ? tr("Szűrés a lejátszási listában")
+                              : tr("Szűrés az aktuális mappában")
+                          }
+                          placeholder={
+                            playingList
+                              ? tr("Előadó, cím vagy album…")
+                              : tr("Szűrés a mappában…")
+                          }
+                          value={playingList ? playlistQuery : folderQuery}
                           onChange={(event) =>
-                            setFolderQuery(event.target.value)
+                            (playingList ? setPlaylistQuery : setFolderQuery)(
+                              event.target.value,
+                            )
                           }
                         />
                       </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={hideOptimized}
-                          onChange={(event) =>
-                            setHideOptimized(event.target.checked)
-                          }
-                        />
-                        {tr("Optimalizált mappák szűrése")}
-                      </label>
-                      {(filtering || filterText) && (
+                      {!playingList && (
+                        <>
+                          <label className="flex items-center gap-2">
+                            {tr("Állapot")}
+                            <select
+                              value={statusFilter}
+                              onChange={(event) =>
+                                setStatusFilter(event.target.value)
+                              }
+                            >
+                              <option value="all">{tr("Összes")}</option>
+                              <option value="cloud">
+                                {tr("Csak a felhőben")}
+                              </option>
+                              <option value="local">{tr("Letöltve")}</option>
+                            </select>
+                          </label>
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={hideOptimized}
+                              onChange={(event) =>
+                                setHideOptimized(event.target.checked)
+                              }
+                            />
+                            {tr("Optimalizált mappák szűrése")}
+                          </label>
+                        </>
+                      )}
+                      {filterActive && (
                         <span aria-live="polite">
                           {hiddenCount} {tr("rejtve")}
                         </span>
@@ -1281,6 +1328,7 @@ export function App() {
                       setSort,
                     }}
                     filterText={filterText}
+                    statusFilter={status}
                     filteredOut={hiddenCount}
                     selected={index}
                     view={loc}

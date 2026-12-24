@@ -5,12 +5,11 @@ import (
 	"fmt"
 	"os"
 	"strings"
-
-	"go.senan.xyz/taglib"
 )
 
 // Wave describes the on-disk samples. RIFF chunk lengths exclude padding.
 type Wave struct {
+	plainPCM                      bool
 	Format, Channels, Bits, Align uint16
 	Rate                          uint32
 	Offset, Size                  int64
@@ -66,6 +65,12 @@ func ParseWave(f *os.File) (Wave, error) {
 			w.Offset, w.Size = pos, n
 		}
 		if w.Offset != 0 && w.Align != 0 && w.Rate != 0 && w.Channels != 0 {
+			// A 16-byte fmt chunk followed immediately by data leaves no
+			// room for tags if the samples also end at the physical EOF.
+			w.plainPCM = w.Format == 1 && w.Offset == 44 && end == info.Size() &&
+				w.Offset+w.Size == end && w.Bits != 0 &&
+				uint32(w.Align) == uint32(w.Channels)*((uint32(w.Bits)+7)/8) &&
+				w.Size%int64(w.Align) == 0
 			return w, nil
 		}
 		pos += n + n%2
@@ -83,7 +88,10 @@ func readWAV(f *os.File, path string, r *Report) (Tags, error) {
 		seconds := w.Size / int64(w.Align) / int64(w.Rate)
 		tags.Length = fmt.Sprintf("%d:%02d", seconds/60, seconds%60)
 	}
-	raw, err := taglib.ReadTags(path)
+	var raw map[string][]string
+	if !w.plainPCM {
+		raw, _, err = readProperties(path)
+	}
 	applyProperties(raw, &tags)
 	if r != nil {
 		format := fmt.Sprintf("0x%04X", w.Format)

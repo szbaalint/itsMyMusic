@@ -1,7 +1,8 @@
 import { tr, message } from "../i18n.js";
 import { camelot } from "../lib/camelot.js";
-import { Undo2 } from "lucide-react";
-import React, { useRef, useState } from "react";
+import { FolderOpen, Undo2 } from "lucide-react";
+import { hasChanges, reviewGroups } from "../lib/tagReview.js";
+import React, { useMemo, useRef, useState } from "react";
 import { count, size } from "../lib/format.js";
 import "./tagReview.css";
 
@@ -18,10 +19,7 @@ const tagColumns = () => [
   ["Length", tr("Hossz")],
 ];
 
-export const hasChanges = (row) =>
-  !row.Warning && Object.keys(row.Suggestions || {}).length > 0;
-
-export function TagReview({ rows, lib, onEdit, onReset, pending }) {
+export function TagReview({ rows, lib, onEdit, onReset, onOpenFolder, pending }) {
   const columns = tagColumns();
   const [edit, setEdit] = useState(null);
   const input = useRef(null);
@@ -72,9 +70,10 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
       commit();
     }
   }
-  const [hideSkipped, setHideSkipped] = useState(false);
-  const writable = rows.filter(hasChanges);
-  const visible = hideSkipped ? writable : rows;
+  const [filter, setFilter] = useState("all");
+  const lists = useMemo(() => reviewGroups(rows), [rows]);
+  const writable = lists.update;
+  const visible = lists[filter];
   const groups = new Map();
   for (const row of visible) {
     const parent = lib.rows[row.ID].Parent;
@@ -110,24 +109,37 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
         )}
       </p>
       {undoError && <p role="alert">{undoError}</p>}
-      <label className="reorder-choice">
-        <input
-          type="checkbox"
-          disabled={pending}
-          checked={hideSkipped}
-          onChange={(e) => setHideSkipped(e.target.checked)}
-        />
-        {tr("Kihagyott fájlok elrejtése (")}
-        {count(rows.length - writable.length)})
-      </label>
-      <div className="tag-review">
+      <div className="review-filters" role="group" aria-label={tr("Fájlok szűrése")}>
+        {[
+          ["all", tr("Összes")],
+          ["update", tr("Módosítandó")],
+          ["unchanged", tr("Változatlan")],
+          ["skipped", tr("Kihagyott")],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={filter === key}
+            disabled={pending}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={async () => {
+              if (edit && !(await commit())) return;
+              setFilter(key);
+            }}
+          >
+            {label}
+            <strong>{count(lists[key].length)}</strong>
+          </button>
+        ))}
+      </div>
+      <div className="tag-review" key={filter}>
         <table>
           <thead>
             <tr>
               <th scope="col">{tr("Mappa")}</th>
               {columns.map(([key, label]) => (
                 <th key={key} scope="col">
-                  {writable.some((row) => row.Suggestions[key]) && (
+                  {visible.some((row) => !row.Warning && row.Suggestions?.[key]) && (
                     <button
                       className="undo-tag"
                       type="button"
@@ -161,8 +173,29 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
                 return (
                   <tr key={entry.ID}>
                     <th scope="row">
-                      <span title={entry.Folder}>{lib.rows[parent].Name}</span>
+                      <div className="review-folder">
+                        <span className="truncate" title={entry.Folder}>
+                          {lib.rows[parent].Name}
+                        </span>
+                        <button
+                          type="button"
+                          title={tr("Tartalmazó mappa megnyitása az Intézőben")}
+                          aria-label={tr("Tartalmazó mappa megnyitása az Intézőben") + " – " + entry.Name}
+                          disabled={pending}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => onOpenFolder(entry.ID)}
+                        >
+                          <FolderOpen aria-hidden="true" />
+                        </button>
+                      </div>
                       <small title={entry.Name}>{entry.Name}</small>
+                      {row.NameFallback && (
+                        <small className="review-warning">
+                          {hasChanges(row)
+                            ? tr("Javaslat név alapján. A címkék mentése sikertelen lehet.")
+                            : tr("A címkék nem olvashatók.")}
+                        </small>
+                      )}
                       {row.Warning && (
                         <small className="review-warning">
                           {message(row.Warning)}
@@ -270,7 +303,7 @@ export function TagReview({ rows, lib, onEdit, onReset, pending }) {
         {!visible.length && (
           <p>
             {rows.length
-              ? tr("Nincs menthető javaslat.")
+              ? tr("Ebben a kategóriában nincs fájl.")
               : tr("A kijelölt mappákban nincs fájl.")}
           </p>
         )}

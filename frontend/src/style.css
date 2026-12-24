@@ -719,3 +719,12 @@ input {
 .light .folder-flag:hover svg {
   color: #128342;
 }
+.folder-filter select {
+  background: var(--bg);
+  color: var(--fg);
+  font-weight: 400;
+  border: 1px solid var(--line);
+  padding-inline: 8px;
+  height: 32px;
+  border-radius: 7px;
+}

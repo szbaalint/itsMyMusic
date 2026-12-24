@@ -114,11 +114,8 @@ func TestConflictNames(t *testing.T) {
 	if err := p.ResolveConflicts(all); err != nil {
 		t.Fatal(err)
 	}
-	if err := p.Retarget(false, "", false, false); err != nil || len(p.Conflicts) != 1 {
+	if err := p.Retarget(false, "", false, false); err != nil || len(p.Conflicts) != 0 || p.Count != 2 {
 		t.Fatal(err, p)
-	}
-	if err := p.ResolveConflicts(all); err != nil {
-		t.Fatal(err)
 	}
 	if r := p.Apply(); r.Error != "" || r.Moved != 2 {
 		t.Fatal(r)
@@ -174,5 +171,66 @@ func TestMergedPlaylistPaths(t *testing.T) {
 		if len(group) != 1 || group[0] != filepath.Join(p.root, p.Items[0].Target) {
 			t.Fatal(group)
 		}
+	}
+}
+
+func TestConflictChoiceSurvivesCollectionEdits(t *testing.T) {
+	p := collisionPlan(t, "one", "two", "one")
+	chosen := p.Conflicts[0].Versions[1].Source
+	if err := p.ResolveConflicts([]ConflictDecision{{Keep: 2}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"", "M", "Music"} {
+		if err := p.Retarget(true, name, true, false); err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Conflicts) != 0 || p.Count != 1 || p.Items[0].Source != chosen || len(p.Removed) != 2 || filepath.Dir(p.Items[0].Target) != filepath.Join(name, "Artist") {
+			t.Fatal(p)
+		}
+	}
+	if r := p.Apply(); r.Error != "" || r.Moved != 1 {
+		t.Fatal(r)
+	}
+}
+
+func TestConflictDecisionChecksNewDestination(t *testing.T) {
+	p := collisionPlan(t, "one", "two")
+	if err := p.ResolveConflicts([]ConflictDecision{{Names: []string{"a.mp3", "b.mp3"}}}); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(p.root, "Taken")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	sampleTrack(t, filepath.Join(dir, "b.mp3"))
+	if err := p.Retarget(true, "Taken", false, false); err != nil || len(p.Conflicts) != 1 || p.Count != 0 {
+		t.Fatal(err, p)
+	}
+	if err := p.Retarget(true, "Free", false, false); err != nil || len(p.Conflicts) != 0 || p.Count != 2 {
+		t.Fatal(err, p)
+	}
+}
+
+func TestChangedVersionNeedsNewDecision(t *testing.T) {
+	p := collisionPlan(t, "one", "two")
+	changed := p.Conflicts[0].Versions[1]
+	if err := p.ResolveConflicts([]ConflictDecision{{Keep: 1}}); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(p.root, changed.Source)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data[len(data)-1] ^= 1
+	if err = os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	stamp := changed.original.ModTime()
+	if err = os.Chtimes(path, stamp, stamp); err != nil {
+		t.Fatal(err)
+	}
+	if err = p.Retarget(true, "New", false, false); err != nil || len(p.Conflicts) != 1 || len(p.Removed) != 0 {
+		t.Fatal(err, p)
 	}
 }

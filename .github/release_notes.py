@@ -1,4 +1,4 @@
-"""Generate GitHub release notes from the Hungarian changelog."""
+"""Generate GitHub release notes from the English changelog."""
 import json
 import re
 import subprocess
@@ -7,8 +7,18 @@ from pathlib import Path
 
 VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
 ZIP = "Windows x64 · itsMyMusic.exe + itsMyMusic-Console.exe."
-SETUP = "Windows x64 · Telepítő (Setup.exe) és hordozható EXE (itsMyMusic-portable.exe)."
-RUNTIME = " A grafikus felülethez Microsoft Edge WebView2 Runtime szükséges."
+LEGACY_SETUP = "Windows x64 · Telepítő (Setup.exe) és hordozható EXE (itsMyMusic-portable.exe)."
+LEGACY_RUNTIME = " A grafikus felülethez Microsoft Edge WebView2 Runtime szükséges."
+
+
+SETUP = "Windows x64 · Installer (Setup.exe) and portable executable (itsMyMusic-portable.exe)."
+RUNTIME = " The desktop app requires Microsoft Edge WebView2 Runtime."
+FOOTERS = {
+    ZIP + LEGACY_RUNTIME: ZIP + RUNTIME,
+    LEGACY_SETUP + LEGACY_RUNTIME: SETUP + RUNTIME,
+    ZIP + RUNTIME: ZIP + RUNTIME,
+    SETUP + RUNTIME: SETUP + RUNTIME,
+}
 
 
 def read_sections():
@@ -43,13 +53,13 @@ def backfill(sections):
                 continue
             version = match[1]
             previous, _, footer = current.rpartition("\n\n---\n\n")
-            if version not in sections or footer not in (ZIP + RUNTIME, SETUP + RUNTIME):
+            if version not in sections or footer not in FOOTERS:
                 continue
             # Leave custom descriptions alone. Older generated notes contain
             # only some of the bullets from the combined version section.
             if previous and not set(previous.splitlines()) <= set(sections[version].splitlines()):
                 continue
-            body = notes(sections, version, footer)
+            body = notes(sections, version, FOOTERS[footer])
             if current == body:
                 continue
             subprocess.run(["gh", "release", "edit", tag, "--notes-file", "-"],

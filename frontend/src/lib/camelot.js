@@ -51,3 +51,35 @@ export function camelot(value) {
     keys.get(note[1].toUpperCase() + accidental + (minor ? "m" : "")) ?? raw
   );
 }
+
+// Compare the relative major/minor and the two adjacent wheel positions.
+export function keyMatch(reference, value) {
+  const a = camelot(reference),
+    b = camelot(value);
+  const valid = /^(?:[1-9]|1[0-2])[AB]$/;
+  if (!valid.test(a) || !valid.test(b)) return "";
+  if (a === b) return "exact";
+  const distance = Math.abs(parseInt(a, 10) - parseInt(b, 10));
+  return distance === 0 ||
+    (a.at(-1) === b.at(-1) && (distance === 1 || distance === 11))
+    ? "compatible"
+    : "";
+}
+
+function tempo(value) {
+  const text = String(value ?? "")
+    .trim()
+    .replace(",", ".");
+  if (!/^\d+(?:\.\d+)?$/.test(text)) return null;
+  const n = Number(text);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+export function bpmMatch(reference, value) {
+  const base = tempo(reference),
+    current = tempo(value);
+  if (!base || !current) return "";
+  // Round away floating-point noise at the inclusive 2% and 5% boundaries.
+  const percent = Number(((100 * Math.abs(current - base)) / base).toFixed(10));
+  return percent <= 2 ? "close" : percent <= 5 ? "near" : "far";
+}

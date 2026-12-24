@@ -1,6 +1,6 @@
 import { tr, message } from "../i18n.js";
 import { ConflictDialog } from "./ConflictDialog.jsx";
-import { setAvailability } from "../lib/catalog.js";
+import { mainFolderSuggestions, setAvailability } from "../lib/catalog.js";
 import { X } from "lucide-react";
 import { IconButton } from "../components/Brand.jsx";
 import React, { useState, useEffect, useRef } from "react";
@@ -9,7 +9,8 @@ import { Tree } from "../components/Tree.jsx";
 import { SelectionOverview } from "./SelectionOverview.jsx";
 import { ProposalTree } from "./ProposalTree.jsx";
 import "./wizard.css";
-import { TagReview, hasChanges } from "./TagReview.jsx";
+import { hasChanges } from "../lib/tagReview.js";
+import { TagReview } from "./TagReview.jsx";
 
 export function Wizard({
   lib,
@@ -53,9 +54,17 @@ export function Wizard({
   const [folderName, setFolderName] = useState("");
   const [albumChoice, setAlbumChoice] = useState(null);
   const groupByAlbum = albumChoice ?? !collection;
-  const mainFolder = collection ? folderName.trim() : "";
+
   const [review, setReview] = useState(null);
   const [plan, setPlan] = useState(null);
+  const typed = folderName.trim().toLowerCase();
+  const suggestions = collection
+    ? mainFolderSuggestions(plan?.MainFolders, lib.rows[0].dirs, folderName)
+    : [];
+  const mainFolder = collection
+    ? (suggestions.find((name) => name.toLowerCase() === typed) ??
+      folderName.trim())
+    : "";
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -367,6 +376,14 @@ export function Wizard({
       ) : review ? (
         <>
           <TagReview
+            onOpenFolder={async (id) => {
+              setError("");
+              try {
+                await desktop.OpenContainingFolder(id);
+              } catch (error) {
+                setError(tr("A mappa megnyitása nem sikerült:") + " " + message(String(error)));
+              }
+            }}
             onReset={(field) =>
               run(tr("Oszlop visszaállítása…"), async () =>
                 setReview(await desktop.ResetTagColumn(review.ID, field)),
@@ -429,12 +446,20 @@ export function Wizard({
                     disabled={pending}
                     placeholder={tr("Pl. Kislemezek")}
                     value={folderName}
+                    list="main-folder-history"
+                    autoComplete="off"
+                    onBlur={() => setFolderName(mainFolder)}
                     onChange={(e) => {
                       setPreviewError("");
                       setFolderName(e.target.value);
                     }}
                   />
                 </label>
+                <datalist id="main-folder-history">
+                  {suggestions.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
                 <span>
                   {tr("Célmappa a katalógusban:")}{" "}
                   {[

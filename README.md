@@ -37,6 +37,10 @@ Zenefájlra jobb gombbal kattintva a **Részletek** menüponttal nyithatod meg a
 
 A listában a Kulcs, BPM, Előadó, Cím, Album, Kiterjesztés, Hossz, Méret és Mappa oszlopok jelennek meg. Hiányzó cím esetén a fájlnév látható. A sorokat húzással rendezheted, a vonal mutatja a beillesztés helyét. Az Esc megszakítja a húzást. A sorrend listánként automatikusan mentődik.
 
+A lista szűrője gépelés közben az előadó, a cím és az album mezőiben keres. A szavak sorrendje és a kis- és nagybetűk nem számítanak. A szűrés nem módosítja a mentett listát.
+
+Ha kijelölsz egy számot, a többi sorban az azonos Camelot-kulcs zöld, a kompatibilis kék. Például a **8A** mellett a **7A**, **9A** és **8B** kompatibilis. A BPM a kijelölt szám tempójához képest legfeljebb 2% eltérésnél zöld, 2% fölött 5%-ig sárga, 5% fölött piros. A hiányzó és nem értelmezhető értékek színe változatlan marad.
+
 A Home mappában található `playlists.json` fájl az elérési utakat tárolja. Az optimalizáláskor áthelyezett fájlok hivatkozásai automatikusan frissülnek. A gyűjteményen kívüli vagy külső programmal áthelyezett számokat a lista külön jelzi.
 
 #### Számok párosítása
@@ -68,7 +72,9 @@ A mappalistában és a bal oldali fában az üres kör jelzi a még nem optimali
 
 A **Mappák** nézetben a gombok feletti szűrő gépelés közben szűkíti az aktuális mappa táblázatát. Minden szónak szerepelnie kell a névben vagy a már beolvasott zenei címkékben. A sorrend és a kis- és nagybetűk nem számítanak, szórészlet is elég. Például a `moon blu` szűrés megtalálja a `Blue Moon` mappát is. Mappaváltáskor a szöveg törlődik.
 
-Az **Optimalizált mappák szűrése** jelölőnégyzettel elrejtheted a pipás mappákat a táblázatban és a bal oldali fában. A kiemelt szűrő a két feltétellel összesen elrejtett táblázatsorok számát mutatja. Ha az éppen megnyitott mappa is rejtetté válik, a legközelebbi látható szülőmappa jelenik meg. A keresés és a lejátszási listák továbbra is az egész gyűjteményt használják.
+Az **Állapot** szűrőben kiválaszthatod a **Csak a felhőben** vagy a **Letöltve** állapotú sorokat. Az **Összes** a részben letöltött és az ismeretlen állapotú elemeket is megjeleníti.
+
+Az **Optimalizált mappák szűrése** jelölőnégyzettel elrejtheted a pipás mappákat a táblázatban és a bal oldali fában. A kiemelt szűrő az aktív feltételekkel összesen elrejtett táblázatsorok számát mutatja. Ha az éppen megnyitott mappa is rejtetté válik, a legközelebbi látható szülőmappa jelenik meg. A keresés és a lejátszási listák továbbra is az egész gyűjteményt használják.
 
 A jobb szélen lévő **Optimalizáció** gombbal indíthatod a varázslót. A jobb felső × bármelyik lépésben bezárja és elveti az előnézetet.
 
@@ -82,7 +88,7 @@ Ha van csak felhőben lévő fájl, az elemzés előtt választhatsz a letölté
 
 Az oszlopfejléc visszavonó gombja a teljes kijelölésben visszaállítja az adott mezőt a fájlokból beolvasott értékre. Ez a kézi módosításokat és az automatikus javaslatokat is elveti. A többi oszlop változatlan marad.
 
-A **Mappák újrarendezése** lépésben a **Gyűjtőmappa** és a főmappa nevének módosításakor automatikusan frissül az előnézet. A beállítás a korábban mentett címkéket nem módosítja. Gyűjtőmódban alapértelmezés szerint a szám előadója alapján rendez, akkor is, ha már van albumcímke. Üres főmappával például `Előadó\Előadó - Cím.mp3`, a **Kislemezek** főmappával `Kislemezek\Előadó\Előadó - Cím.mp3` lesz a cél a katalógus gyökeréhez képest. A főmappa egyetlen mappanév lehet. Az új mappákat a program csak az áthelyezés elfogadásakor hozza létre.
+A **Mappák újrarendezése** lépésben a **Gyűjtőmappa** és a főmappa nevének módosításakor automatikusan frissül az előnézet. A beállítás a korábban mentett címkéket nem módosítja. Gyűjtőmódban alapértelmezés szerint a szám előadója alapján rendez, akkor is, ha már van albumcímke. Üres főmappával például `Előadó\Előadó - Cím.mp3`, a **Kislemezek** főmappával `Kislemezek\Előadó\Előadó - Cím.mp3` lesz a cél a katalógus gyökeréhez képest. A főmappa egyetlen mappanév lehet. A mező felajánlja a sikeres áthelyezések során használt főmappákat, gépeléskor pedig a gyűjtemény gyökerében már létező mappákat is. A keresés nem különbözteti meg a kis- és nagybetűket. A Home mappában lévő `main-folders.json` tárolja az előzményeket. Az új mappákat a program csak az áthelyezés elfogadásakor hozza létre.
 
 A **Csoportosítás előadó szerint** és a **Csoportosítás album szerint** egymástól függetlenül kapcsolható. Normál rendezésnél mindkettő aktív, gyűjtőmódban az album szerinti rendezés alapból ki van kapcsolva. A kézi albumbeállítás módváltáskor megmarad. Ha mindkét csoportosítás aktív és van albumcím, gyűjtőmappával és anélkül is az album előadója határozza meg az előadómappát. Ha ez a címke hiányzik, a program a szám előadóját használja. A fájlnévben a szám teljes előadóneve marad. Ha az album szerinti csoportosítás aktív, az albumcím nélküli számok az `Unknown Album` mappába kerülnek. A mappanév nem kerül be az albumcímkébe. Mindkét csoportosítást kikapcsolva a fájlok a választott főmappába vagy a katalógus gyökerébe kerülnek.
 
@@ -92,7 +98,11 @@ A mappák és a lejátszási listák első oszlopa a **Kulcs**. Mellette a **BPM
 
 Az elemzés után a táblázat a fájlból olvasott értékeket és a javasolt javításokat mutatja. Ha a cím az előadó nevével és kötőjellel kezdődik, a program javasolja az ismétlődő előadó eltávolítását. Az új fájlnévben a címkejavítás átugrásakor is csak egyszer szerepel az előadó. Minden javaslat alatt szerepel a forrása. A gondolatjel azt jelenti, hogy az adott mezőhöz nincs adat. A nem támogatott és kihagyott fájloknál a fájlnév alatt látható az ok.
 
-Például a `Pythius - Abandon [BLCKTNL012] (2014)\01. Pythius - Air Raid.flac` útvonalból a program felismerheti a sorszámot, az előadót, a címet, az albumelőadót, az albumot, a katalógusszámot és az évet. A `(2009) Super8 & Tab - Irufushi (Anjunabeats [ANJ139D])` mappából az album címe `Irufushi`, a katalógusszám `ANJ139D`. A **Kihagyott fájlok elrejtése** jelölőnégyzet csak a menthető javaslattal rendelkező sorokat mutatja. A szűrés nem változtatja meg a mentés körét.
+Például a `Pythius - Abandon [BLCKTNL012] (2014)\01. Pythius - Air Raid.flac` útvonalból a program felismerheti a sorszámot, az előadót, a címet, az albumelőadót, az albumot, a katalógusszámot és az évet. A `(2009) Super8 & Tab - Irufushi (Anjunabeats [ANJ139D])` mappából az album címe `Irufushi`, a katalógusszám `ANJ139D`.
+
+A táblázat feletti számlálókra kattintva válthatsz az **Összes**, **Módosítandó**, **Változatlan** és **Kihagyott** fájlok között. A módosítandók között a név alapján javasolt frissítések is megjelennek. A változatlan fájloknál a program megtartaná a jelenlegi értékeket. A kihagyott sorokban a fájlnév alatt látható az ok, például a nem támogatott formátum. A szűrés nem változtatja meg a mentés körét.
+
+Ha a címkék nem olvashatók, a program minden támogatott hangformátumnál megpróbálja a fájl- és mappanévből pótolni a hiányzó mezőket. Az így kapott javaslatok szerkeszthetők. Ha a meglévő címkék mentéskor sem ellenőrizhetők, a program hibát jelez, és nem ír a fájlba. Az `Előadó - Előadó - Album - 04 Cím.wav` névből az album és a sorszám is felismerhető.
 
 A becslés tévedhet, ezért mentés előtt ellenőrizd a kiemelt értékeket. A **Módosítás és tovább** az összes menthető javaslatot beírja a zenefájlok címkéibe. A fájlnevek és az útvonalak változatlanok maradnak. A **Vissza** és az × mentés nélkül hagyja el az előnézetet.
 
@@ -118,7 +128,7 @@ Ha több kijelölt fájlnak ugyanaz lenne a célmappája és a fájlneve, a prog
 - Ha mindegyiket megtartod, külön fájlneveket adhatsz meg az eredeti kiterjesztéssel.
 - A **Művelet megszakítása** bezárja a varázslót mozgatás és törlés nélkül. Az előző lépésben már mentett címkék megmaradnak.
 
-A **Tovább az előnézethez** gomb után ellenőrizheted az új neveket és a törlendő forrásokat. A célmappa vagy a csoportosítás módosításakor a program újra megvizsgálja az ütközéseket.
+A **Tovább az előnézethez** gomb után ellenőrizheted az új neveket és a törlendő forrásokat. A célmappa vagy a csoportosítás módosításakor a program megőrzi a korábbi választásokat és fájlneveket. Csak az új vagy megváltozott ütközésekről kell újra döntened, például ha az új mappában már foglalt a megadott név.
 
 Az előadó vagy számcím nélküli zenék, a már foglalt célútvonalú, továbbra is csak felhőben lévő és ismeretlen elérhetőségű fájlok a helyükön maradnak. A címkék és a fájlok tartalma nem változik. A program nem ír felül meglévő fájlt. Az áthelyezések után törli a kiürült forrásmappákat, ha azokból ténylegesen mozgatott fájlt. A gyűjtemény gyökere, valamint a rejtett fájlt vagy almappát tartalmazó könyvtárak megmaradnak. Elfogadáskor a teljes tervet újra ellenőrzi. Ha mozgatás közben hiba történik, a művelet leáll, a már áthelyezett fájlok az új helyükön maradnak. A program jelzi a darabszámot és a hibát, majd újraolvassa a gyűjteményt. Sikeres áthelyezés után az első új albummappa nyílik meg. Ha minden célmappa létezett már, az első áthelyezett fájl mappája nyílik meg.
 

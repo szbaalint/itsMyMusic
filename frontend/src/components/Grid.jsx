@@ -1,6 +1,6 @@
 import { tr, message } from "../i18n.js";
 import { SpotifyIcon } from "./SpotifyLink.jsx";
-import { camelot } from "../lib/camelot.js";
+import { camelot, keyMatch, bpmMatch } from "../lib/camelot.js";
 import { FolderFlag } from "./FolderFlag.jsx";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
@@ -22,6 +22,13 @@ import { useTrackDrag } from "./useTrackDrag.js";
 import { playlistColumns } from "../lib/playlists.js";
 import { cleanName, columns } from "../lib/catalog.js";
 
+const mixLabels = {
+  exact: "Azonos hangnem",
+  compatible: "Kompatibilis hangnem",
+  close: "BPM-eltérés legfeljebb 2%",
+  near: "BPM-eltérés 2% felett, legfeljebb 5%",
+  far: "BPM-eltérés 5% felett",
+};
 export function Grid({
   widths,
   setWidths,
@@ -31,6 +38,7 @@ export function Grid({
   selectedIds,
   filteredOut,
   filterText,
+  statusFilter,
   select,
   activate,
   folderMenu,
@@ -66,7 +74,7 @@ export function Grid({
     if (y < el.scrollTop) el.scrollTop = y;
     else if (y + rowHeight > el.scrollTop + height - 36)
       el.scrollTop = y + rowHeight - height + 36;
-  }, [selected, height, view, filterText]);
+  }, [selected, height, view, filterText, statusFilter]);
   const start = Math.max(0, Math.floor(scroll / rowHeight) - 6);
   const visible = rows.slice(start, start + Math.ceil(height / rowHeight) + 14);
   const folderWidth = useMemo(
@@ -110,6 +118,8 @@ export function Grid({
       { once: true },
     );
   }
+  const reference =
+    moveTrack && selectedIds.has(rows[selected]?.ID) ? rows[selected] : null;
   function cell(e, k) {
     if (k === "Name" && rename && editing === e)
       return (
@@ -167,7 +177,20 @@ export function Grid({
         </span>
       );
     if (e.Spotify && (k === "Size" || k === "Folder")) return "";
-    if (k === "InitialKey") return camelot(e.InitialKey);
+    if (k === "InitialKey" || k === "BPM") {
+      const isKey = k === "InitialKey";
+      const value = isKey ? camelot(e.InitialKey) : e.BPM;
+      if (!reference || e === reference) return value;
+      const match = isKey
+        ? keyMatch(reference.InitialKey, e.InitialKey)
+        : bpmMatch(reference.BPM, e.BPM);
+      if (!match) return value;
+      return (
+        <span className={"mix-value mix-" + match} title={tr(mixLabels[match])}>
+          {value}
+        </span>
+      );
+    }
     if (moveTrack && k === "Artist")
       return (
         <span className="flex items-center gap-1">
@@ -313,7 +336,7 @@ export function Grid({
       {!rows.length && (
         <div className="empty">
           <Search />
-          {filterText || view === "results"
+          {filterText || statusFilter !== "all" || view === "results"
             ? tr("Nincs találat")
             : String(view).startsWith("playlist-")
               ? tr(

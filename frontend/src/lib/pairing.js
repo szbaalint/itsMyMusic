@@ -83,6 +83,8 @@ export function pairedRows(rows, links = {}) {
       const first = locals[0];
       result.push({
         ...first,
+        InitialKey: locals.find((row) => row.InitialKey)?.InitialKey || "",
+        Album: first.Album || song.Album,
         BPM: locals.find((row) => row.BPM)?.BPM || "",
         Artist: first.Artist || song.Artist,
         Title: first.Title || song.Title,

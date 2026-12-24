@@ -168,12 +168,36 @@ export function cleanName(value) {
   return value.replace(/[\x00-\x1f<>:"/\\|?*]/g, "");
 }
 
-export function visibleEntries(entries, hideOptimized, query = "") {
+// Saved names come first. When typing, also offer matching root folders
+// created before destination history was available.
+export function mainFolderSuggestions(history, dirs, input) {
+  const query = input.trim().toLowerCase();
+  const names = new Map();
+  for (const name of history ?? []) {
+    const key = name.toLowerCase();
+    if (key.includes(query)) names.set(key, name);
+  }
+  if (query) {
+    for (const dir of dirs) {
+      const key = dir.Name.toLowerCase();
+      if (!dir.Problem && key.includes(query)) names.set(key, dir.Name);
+    }
+  }
+  return [...names.values()];
+}
+
+export function visibleEntries(
+  entries,
+  hideOptimized,
+  query = "",
+  status = "all",
+) {
   const terms = query.toLowerCase().match(/\S+/g);
-  if (!hideOptimized && !terms) return entries;
+  if (!hideOptimized && !terms && status === "all") return entries;
   return entries.filter(
     (entry) =>
       !(hideOptimized && entry.Dir && entry.Optimized) &&
+      (status === "all" || stateKey(entry.Availability) === status) &&
       (!terms || matchesTerms(entry, terms)),
   );
 }

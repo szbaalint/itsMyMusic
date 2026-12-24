@@ -13,11 +13,12 @@ type TagBatch struct {
 	Rows []TagReview
 }
 type TagReview struct {
-	original    os.FileInfo
-	ID          int
-	Tags        metadata.Tags
-	Suggestions map[string]metadata.Suggestion
-	Warning     string
+	original     os.FileInfo
+	ID           int
+	Tags         metadata.Tags
+	Suggestions  map[string]metadata.Suggestion
+	Warning      string
+	NameFallback bool
 }
 
 func (c *Catalog) ReviewTags(ids []int) ([]TagReview, error) {
@@ -60,20 +61,23 @@ func (c *Catalog) ReviewTags(ids []int) ([]TagReview, error) {
 				read = readResident
 			}
 			row.Tags, err = read(path)
-			if supplementErr := metadata.Supplement(path, &row.Tags); supplementErr != nil {
-				row.Warning = "A címkeíró nem tudja kezelni ezt a fájlt."
-				if err != nil {
-					row.Warning = "A címkék nem olvashatók."
-				}
-			} else if info.Mode().Perm()&0222 == 0 {
-				row.Warning = "Csak olvasható fájl."
-			}
+			supplementErr := metadata.Supplement(path, &row.Tags)
 			folder := c.Library.Entries[entry.Parent]
 			parent := ""
 			if folder.Parent > 0 {
 				parent = c.Library.Entries[folder.Parent].Name
 			}
 			row.Suggestions = metadata.Suggest(row.Tags, entry.Name, folder.Name, parent)
+			switch {
+			case info.Mode().Perm()&0222 == 0:
+				row.Warning = "Csak olvasható fájl."
+			case supplementErr != nil && len(row.Suggestions) > 0:
+				row.NameFallback = true
+			case supplementErr != nil && err != nil:
+				row.Warning = "A címkék nem olvashatók."
+			case supplementErr != nil:
+				row.Warning = "A címkeíró nem tudja kezelni ezt a fájlt."
+			}
 		}
 		rows = append(rows, row)
 	}

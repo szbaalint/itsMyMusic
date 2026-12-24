@@ -99,6 +99,11 @@ func (p *Plan) ApplyAndMark() MoveResult {
 	destinations := map[string]bool{}
 	moved := map[string]string{}
 	result := p.apply(destinations, moved)
+	if result.Moved > 0 && result.Error == "" && p.Collection && p.MainFolder != "" {
+		if err := rememberMainFolder(p.MainFolder); err != nil {
+			result.Warning = strings.TrimSpace(result.Warning + " A főmappa nevének mentése sikertelen: " + err.Error())
+		}
+	}
 	if err := relinkPlaylists(moved); err != nil {
 		result.Warning = strings.TrimSpace(result.Warning + " A lejátszási listák frissítése sikertelen: " + err.Error())
 	}

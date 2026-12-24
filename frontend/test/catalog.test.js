@@ -4,6 +4,7 @@ import {
   applyLocalDetails,
   catalog,
   cleanName,
+  mainFolderSuggestions,
   folderView,
   visibleEntries,
   visibleFolder,
@@ -195,4 +196,42 @@ test("folder filter combines words, metadata and optimized visibility", () => {
   assert.deepEqual(visibleEntries(rows, true, "blue moon"), [song]);
   assert.deepEqual(visibleEntries(rows, false, "moon sun"), []);
   assert.equal(visibleEntries(rows, false, "  "), rows);
+});
+
+test("status filter combines with folder filters and respects updated availability", () => {
+  const cloud = { Name: "One", Availability: "Csak a felhőben" };
+  const local = { Name: "One", Availability: "Letöltve" };
+  const optimized = {
+    Name: "One",
+    Dir: true,
+    Optimized: true,
+    Availability: "Letöltve",
+  };
+  const mixed = { Dir: true, Name: "Two", Availability: "Részben letöltve" };
+  const rows = [cloud, local, optimized, mixed, { Name: "Three" }];
+  assert.equal(visibleEntries(rows, false, "", "all"), rows);
+  assert.deepEqual(visibleEntries(rows, false, "", "cloud"), [cloud]);
+  assert.deepEqual(visibleEntries(rows, true, "ONE", "local"), [local]);
+  assert.deepEqual(visibleEntries(rows, false, "", "local"), [
+    local,
+    optimized,
+  ]);
+  cloud.Availability = "Letöltve";
+  assert.deepEqual(visibleEntries(rows, false, "", "cloud"), []);
+});
+
+test("main folder suggestions ignore case and prefer existing folder spelling", () => {
+  const history = ["Singles", "Álbum", "LP"];
+  const dirs = [
+    { Name: "Singles Live" },
+    { Name: "SINGLES" },
+    { Name: "Singles link", Problem: "link" },
+  ];
+  assert.deepEqual(mainFolderSuggestions(history, dirs, ""), history);
+  assert.deepEqual(mainFolderSuggestions(history, dirs, "  SingLES "), [
+    "SINGLES",
+    "Singles Live",
+  ]);
+  assert.deepEqual(mainFolderSuggestions(history, dirs, "ál"), ["Álbum"]);
+  assert.deepEqual(mainFolderSuggestions(null, dirs, "live"), ["Singles Live"]);
 });
