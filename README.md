@@ -15,6 +15,12 @@ Az **itsMyMusic.exe** a Windows x64 grafikus változat. Az EXE tartalmazza a Rea
 
 A kezdőképernyőn válassz zenemappát, vagy nyisd meg a legutóbb megnyitott mappát. A bal oldali fa és a felső útvonal segít navigálni. A táblázat fejlécére kattintva rendezhetsz, az oszlophatárokat húzással méretezheted. Az oszlopok ikonjával beállíthatod a látható mezőket. A nézetbeállítások a program bezárásáig élnek.
 
+### Fájlok és mappák átnevezése
+
+A **Mappák** nézet táblázatában kattints jobb gombbal egy fájlra vagy mappára, majd válaszd az **Átnevezés** menüpontot. Írd át a nevet a sorban. Fájlnál a kiterjesztés előtti rész van kijelölve. Az **Enter** menti a módosítást, az **Esc** vagy a mezőn kívüli kattintás elveti.
+
+A mező kiszűri a tiltott karaktereket beillesztéskor is. Ha a név már foglalt, a program hibaüzenetet ad, és mindkét elem változatlan marad.
+
 ### Beépített lejátszó
 
 A Mappák, Találatok és a lejátszási listák nézetében dupla kattintással vagy jobb gombbal a **Lejátszás** menüponttal indíthatsz MP3-, WAV- és FLAC-fájlokat. A csak felhőben tárolt számok lejátszása adatforgalommal járhat. A Spotify-soroknál a lejátszáshoz helyi fájl szükséges. Összekapcsolt sorban a program az első lejátszható helyi változatot választja.

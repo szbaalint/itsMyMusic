@@ -19,7 +19,7 @@ import {
 import { cx, size } from "../lib/format.js";
 import { useTrackDrag } from "./useTrackDrag.js";
 import { playlistColumns } from "../lib/playlists.js";
-import { columns } from "../lib/catalog.js";
+import { cleanName, columns } from "../lib/catalog.js";
 
 export function Grid({
   widths,
@@ -32,6 +32,9 @@ export function Grid({
   activate,
   folderMenu,
   trackMenu,
+  editing,
+  rename,
+  cancelRename,
   moveTrack,
   toggleOptimized,
   sort,
@@ -105,6 +108,45 @@ export function Grid({
     );
   }
   function cell(e, k) {
+    if (k === "Name" && rename && editing === e)
+      return (
+        <input
+          className="rename-input"
+          aria-label="Új név"
+          autoFocus
+          maxLength={255}
+          defaultValue={e.Name}
+          onFocus={({ target }) => {
+            const dot = e.Dir ? -1 : e.Name.lastIndexOf(".");
+            target.setSelectionRange(0, dot > 0 ? dot : e.Name.length);
+          }}
+          onBeforeInput={(event) => {
+            if (event.data && !cleanName(event.data)) event.preventDefault();
+          }}
+          onInput={({ target }) => {
+            const clean = cleanName(target.value);
+            if (clean === target.value) return;
+            const pos = cleanName(
+              target.value.slice(0, target.selectionStart),
+            ).length;
+            target.value = clean;
+            target.setSelectionRange(pos, pos);
+          }}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === "Escape") cancelRename();
+            if (event.key === "Enter" && !event.repeat) {
+              event.preventDefault();
+              rename(e, event.currentTarget.value);
+            }
+          }}
+          onBlur={cancelRename}
+          onClick={(event) => event.stopPropagation()}
+          onDoubleClick={(event) => event.stopPropagation()}
+          onContextMenu={(event) => event.stopPropagation()}
+        />
+      );
     if ((e.Spotify || e.remoteTrack) && k === "Ext")
       return (
         <span className="flex items-center gap-1">
@@ -230,7 +272,7 @@ export function Grid({
               onContextMenu={
                 e.Dir
                   ? (event) => folderMenu(event, e, true)
-                  : e.Audio || e.Spotify
+                  : e.Audio || e.Spotify || (rename && !e.Problem)
                     ? (event) => {
                         event.preventDefault();
                         select(e.ID);

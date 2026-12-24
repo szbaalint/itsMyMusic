@@ -91,6 +91,7 @@ export function App() {
     [tab, setTab] = useState("folders"),
     [wizardOpen, setWizardOpen] = useState(null),
     [context, setContext] = useState(null),
+    [editing, setEditing] = useState(null),
     [widths, setWidths] = useState({}),
     [selected, setSelected] = useState({}),
     [query, setQuery] = useState(""),
@@ -346,7 +347,25 @@ export function App() {
     if (busy || menu) return;
     const ids = inGrid && selectedIds.has(entry.ID) ? selection : [entry.ID];
     if (inGrid && !selectedIds.has(entry.ID)) select(entry.ID);
-    setContext({ entry, ids, x: event.clientX, y: event.clientY });
+    setContext({ entry, ids, inGrid, x: event.clientX, y: event.clientY });
+  }
+  async function rename(entry, name) {
+    if (busy || name === entry.Name) {
+      setEditing(null);
+      return;
+    }
+    setBusy("Átnevezés…");
+    setNotice("");
+    try {
+      const warning = await api().Rename(entry.ID, name);
+      setEditing(null);
+      const target = path.slice(1).map((row) => row.Name).join("/");
+      await open("refresh", warning, target, name);
+    } catch (error) {
+      setNotice(String(error));
+    } finally {
+      setBusy("");
+    }
   }
   async function explore(entry) {
     try {
@@ -474,7 +493,7 @@ export function App() {
     setTab("results");
     setSelected((s) => ({ ...s, results: undefined }));
   }
-  async function open(mode, summary = "", target = "") {
+  async function open(mode, summary = "", target = "", renamed = "") {
     if (busy) return;
     setBusy(mode === "choose" ? "Mappaválasztás…" : "Katalógus beolvasása…");
     setNotice("");
@@ -500,10 +519,14 @@ export function App() {
       setTab("folders");
       setWizardOpen(null);
       setFolder(view.folder);
-      setSelected({});
+      setEditing(null);
+      const updated = renamed && next.rows[view.folder].children.find(
+        (row) => row.Name === renamed,
+      );
+      setSelected(updated ? { [view.folder]: [updated.ID] } : {});
       setQuery("");
       setInput("");
-      setFiles(true);
+      if (!renamed) setFiles(true);
       setNotice([summary, data.Warning].filter(Boolean).join(" · "));
     } catch (e) {
       setNotice([summary, String(e)].filter(Boolean).join(" · "));
@@ -1109,9 +1132,13 @@ export function App() {
                       fields,
                       select,
                       activate: playTrack,
+                      editing,
+                      cancelRename: () => setEditing(null),
+                      rename: tab === "folders" ? rename : undefined,
                       trackMenu: (event, entry) =>
                         setContext({
                           entry,
+                          inGrid: true,
                           ids: [entry.ID],
                           x: event.clientX,
                           y: event.clientY,
@@ -1202,6 +1229,14 @@ export function App() {
                     ],
                   ]
                 : undefined
+          }
+          rename={
+            context.inGrid && tab === "folders" && !context.entry.Problem
+              ? () => {
+                  setNotice("");
+                  setEditing(context.entry);
+                }
+              : undefined
           }
           dismiss={setContext}
           open={(entry) => go(entry.ID)}

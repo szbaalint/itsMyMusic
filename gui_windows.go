@@ -362,6 +362,18 @@ func (d *Desktop) SetOptimized(id int, enabled bool) (opErr error) {
 	return d.current.SetOptimized(id, enabled)
 }
 
+func (d *Desktop) Rename(id int, name string) (warning string, err error) {
+	defer applog.Operation("Átnevezés")(&err)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	warning, err = d.current.Rename(id, name)
+	if err == nil {
+		d.plan = nil
+		d.review = nil
+	}
+	return warning, err
+}
+
 func (d *Desktop) DeleteFolders(ids []int) (out int, opErr error) {
 	defer applog.Operation("Törlés")(&opErr)
 	d.mu.Lock()

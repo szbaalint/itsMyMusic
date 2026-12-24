@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   applyLocalDetails,
   catalog,
+  cleanName,
   folderView,
   selectRows,
   searchEntries,
@@ -144,4 +145,9 @@ test("Spotify artist and title find tracks outside the playlist", () => {
     [local, tagged],
   );
   assert.equal(spotifySearchQuery({ Title: "Éjféli dal" }), "Éjféli dal");
+});
+
+test("rename filters forbidden characters from typing and paste", () => {
+  assert.equal(cleanName('Élő<>:"/\\|?*\x00\x1f zene.mp3'), "Élő zene.mp3");
+  assert.equal(cleanName("A.B - 01 (Ősz) 🎵.flac"), "A.B - 01 (Ősz) 🎵.flac");
 });

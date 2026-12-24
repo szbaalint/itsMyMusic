@@ -1,5 +1,11 @@
 import React, { useLayoutEffect, useRef } from "react";
-import { FolderOpen, ExternalLink, WandSparkles, Trash2 } from "lucide-react";
+import {
+  FolderOpen,
+  ExternalLink,
+  WandSparkles,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import "./folderMenu.css";
 
 export function FolderMenu({
@@ -9,6 +15,7 @@ export function FolderMenu({
   open,
   explore,
   optimize,
+  rename,
   remove,
 }) {
   const ref = useRef(null);
@@ -35,11 +42,17 @@ export function FolderMenu({
       window.removeEventListener("scroll", close, true);
     };
   }, [context, dismiss, x, y]);
-  const actions = customActions ?? [
-    ["Megnyitás", FolderOpen, open],
-    ["Megnyitás Böngészőben", ExternalLink, explore],
-    ["Optimalizálás", WandSparkles, optimize],
-    ["Törlés", Trash2, remove],
+  const actions = [
+    ...(customActions ??
+      (entry.Dir
+        ? [
+            ["Megnyitás", FolderOpen, open],
+            ["Megnyitás Böngészőben", ExternalLink, explore],
+            ["Optimalizálás", WandSparkles, optimize],
+          ]
+        : [])),
+    ...(rename ? [["Átnevezés", Pencil, rename]] : []),
+    ...(entry.Dir ? [["Törlés", Trash2, remove]] : []),
   ];
   function key(e) {
     if (e.key === "Tab") {
@@ -64,7 +77,8 @@ export function FolderMenu({
       onContextMenu={(e) => e.preventDefault()}
     >
       {actions.map(([label, Icon, action]) => {
-        const single = action === open || action === explore;
+        const single =
+          action === open || action === explore || action === rename;
         const locked =
           (single && ids.length > 1) || (action === remove && entry.ID === 0);
         return (
@@ -76,7 +90,7 @@ export function FolderMenu({
             title={
               locked
                 ? single
-                  ? "Csak egy mappa nyitható meg"
+                  ? "Jelölj ki egyetlen elemet"
                   : "A gyűjtemény gyökérmappája nem törölhető"
                 : entry.Name
             }

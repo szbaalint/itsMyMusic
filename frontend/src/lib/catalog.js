@@ -157,3 +157,7 @@ export function spotifySearchQuery({ Artist, Title }) {
   const text = [Artist, Title].filter(Boolean).join(" ").trim();
   return text.match(/[\p{L}\p{M}\p{N}]+/gu)?.join(" ") ?? text;
 }
+
+export function cleanName(value) {
+  return value.replace(/[\x00-\x1f<>:"/\\|?*]/g, "");
+}
