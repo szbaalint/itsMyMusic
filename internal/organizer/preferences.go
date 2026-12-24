@@ -130,6 +130,10 @@ func writeConfig(path string, data []byte) error {
 	}
 	defer os.Remove(tmp.Name())
 	_, err = tmp.Write(data)
+	if err == nil {
+		// The rename must not become durable before the contents.
+		err = tmp.Sync()
+	}
 	closeErr := tmp.Close()
 	if err != nil {
 		return err

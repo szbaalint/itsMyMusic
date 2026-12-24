@@ -229,6 +229,21 @@ export function Wizard({
         );
         try {
           const results = await desktop.DownloadFiles(cloudFiles);
+          if (results.some((result) => result.Cancelled)) {
+            for (const result of results)
+              setAvailability(
+                lib.rows,
+                lib.rows[result.ID],
+                result.Availability,
+              );
+            // Offer the rest again. Nothing is analyzed after a stop.
+            setCloudFiles(
+              cloudFiles.filter(
+                (id) => lib.rows[id].Availability !== "Letöltve",
+              ),
+            );
+            return;
+          }
           for (const result of results) {
             const entry = lib.rows[result.ID];
             setAvailability(lib.rows, entry, result.Availability);

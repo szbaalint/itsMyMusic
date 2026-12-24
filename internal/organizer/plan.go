@@ -84,6 +84,10 @@ func groupedTarget(t metadata.Tags, ext string, groupByArtist, groupByAlbum bool
 	parts = append(parts, t.FilenamePrefix()+name)
 	for i, part := range parts {
 		name := windowsChars.Replace(part)
+		if i < len(parts)-1 {
+			// Windows folders cannot end in a dot or space. The tag keeps it.
+			name = strings.TrimRight(name, " .")
+		}
 		if name == "" || strings.TrimRight(name, " .") != name || len(utf16.Encode([]rune(name))) > 255 || !filepath.IsLocal(name) {
 			return "", "Érvénytelen vagy túl hosszú Windows-fájlnév"
 		}

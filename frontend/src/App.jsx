@@ -609,6 +609,12 @@ export function App() {
       setBusy("");
     }
   }
+  function stopDownloads() {
+    stop.current = true;
+    api()
+      .CancelDownloads()
+      .catch((e) => setNotice(message(String(e))));
+  }
   async function tags(all) {
     if (busy || !lib || (all && (results || playingList))) return;
     const tracks = all
@@ -641,6 +647,7 @@ export function App() {
             Object.assign(e, t.Tags);
             if (t.Tags && Object.values(t.Tags).some(Boolean)) found++;
           } catch {
+            if (stop.current) return;
             failures++;
           }
           done++;
@@ -683,7 +690,7 @@ export function App() {
       if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
       const k = e.key.toLowerCase();
       if (busy) {
-        if (k === "escape") stop.current = true;
+        if (k === "escape") stopDownloads();
         return;
       }
       if (context) {
@@ -1504,8 +1511,8 @@ export function App() {
           <div className="dialog flex items-center gap-3">
             <LoaderCircle className="animate-spin" />
             <span className="truncate">{busy}</span>
-            {busy.startsWith(tr("Letöltés ·") + " ") && !wizard && (
-              <button onClick={() => (stop.current = true)}>
+            {busy.startsWith(tr("Letöltés ·") + " ") && (
+              <button onClick={stopDownloads}>
                 {tr("Leállítás")}
               </button>
             )}

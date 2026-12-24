@@ -16,6 +16,8 @@ type Tags struct {
 	Artist, Title, Album, Length, Year          string
 	AlbumArtist, CatalogNumber, InitialKey, BPM string
 	TrackNumber                                 int
+	// The file holds a value that must not be replaced by a guess, such as "A1".
+	keepTrack, keepYear bool
 }
 
 func cleanTag(s string) string {

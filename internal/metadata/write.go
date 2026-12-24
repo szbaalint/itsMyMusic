@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -44,6 +45,10 @@ func readProperties(path string) (map[string][]string, bool, error) {
 			return recovered, true, nil
 		}
 	}
+	if err != nil && strings.Contains(err.Error(), "recovered by wazero") {
+		// Do not show a WebAssembly stack trace as the reason.
+		err = fmt.Errorf("A TagLib nem tudja feldolgozni a fájl címkéit.")
+	}
 	return raw, false, err
 }
 
@@ -55,6 +60,24 @@ func Supplement(path string, t *Tags) error {
 	}
 	applyProperties(raw, t)
 	return nil
+}
+
+// Taggers often store 0 or 0000 instead of leaving a field empty.
+func replaceable(field, value string) bool {
+	value = strings.TrimSpace(value)
+	switch field {
+	case "TrackNumber":
+		value, _, _ = strings.Cut(value, "/")
+		return strings.Trim(value, "0 ") == ""
+	case "Year":
+		return strings.Trim(value, "0-") == "" || (len(value) < 4 && strings.Trim(value, "0123456789") == "")
+	}
+	return value == ""
+}
+
+func placeholders(key string, values []string) bool {
+	field := map[string]string{taglib.TrackNumber: "TrackNumber", taglib.Date: "Year"}[key]
+	return field != "" && !slices.ContainsFunc(values, func(v string) bool { return !replaceable(field, v) })
 }
 
 func applyProperties(raw map[string][]string, t *Tags) {
@@ -70,6 +93,12 @@ func applyProperties(raw map[string][]string, t *Tags) {
 		if *out == "" {
 			*out = first(properties[key])
 		}
+	}
+	for _, v := range raw[taglib.TrackNumber] {
+		t.keepTrack = t.keepTrack || !replaceable("TrackNumber", v)
+	}
+	for _, v := range raw[taglib.Date] {
+		t.keepYear = t.keepYear || !replaceable("Year", v)
 	}
 	if t.TrackNumber <= 0 {
 		n, _, _ := strings.Cut(first(taglib.TrackNumber), "/")
@@ -161,14 +190,24 @@ func WriteSuggestions(path string, suggestions map[string]Suggestion, check func
 			continue
 		}
 		for _, value := range before[key] {
-			if field == "Title" && len(before[key]) == 1 && value != suggestion.Value && (CleanTitle(artist, value) == suggestion.Value || value == suggestion.original) {
+			if field == "Title" && len(before[key]) == 1 && value != suggestion.Value && (CleanTitle(artist, value) == suggestion.Value || (suggestion.original != "" && cleanTag(value) == suggestion.original)) {
 				continue
 			}
-			if strings.TrimSpace(value) != "" {
+			if !replaceable(field, value) {
 				return fmt.Errorf("A(z) %s mező már tartalmaz adatot", key)
 			}
 		}
-		changes[key] = []string{suggestion.Value}
+		value := suggestion.Value
+		if field == "TrackNumber" && len(before[key]) > 0 {
+			if _, total, _ := strings.Cut(before[key][0], "/"); strings.Trim(total, "0 ") != "" {
+				value += "/" + total
+			}
+		}
+		changes[key] = []string{value}
+	}
+	frames, err := fragileFrames(path, before, changes)
+	if err != nil {
+		return err
 	}
 	if err = check(); err != nil {
 		return err
@@ -176,7 +215,16 @@ func WriteSuggestions(path string, suggestions map[string]Suggestion, check func
 	if useInfo {
 		_, err = waveInfo(path, changes, check)
 	} else {
-		err = taglib.WriteTags(path, changes, 0)
+		written := maps.Clone(changes)
+		for key, value := range frames {
+			written[key] = []string{reservedValue(value)}
+		}
+		err = taglib.WriteTags(path, written, 0)
+		for key, value := range frames {
+			if err == nil {
+				err = restoreFrame(path, numberedFrames[key], value)
+			}
+		}
 	}
 	if err != nil {
 		return fmt.Errorf("Írási hiba, ellenőrizd a fájlt: %w", err)
@@ -191,6 +239,10 @@ func WriteSuggestions(path string, suggestions map[string]Suggestion, check func
 		}
 	}
 	for k, values := range before {
+		if len(after[k]) == 0 && placeholders(k, values) {
+			// TagLib may remove an empty value such as track 0.
+			continue
+		}
 		if _, changed := changes[k]; !changed && !slices.Equal(after[k], values) {
 			return fmt.Errorf("Megváltozott egy meglévő címke: %s", k)
 		}

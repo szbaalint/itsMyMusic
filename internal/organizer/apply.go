@@ -130,11 +130,7 @@ func (p *Plan) apply(destinations map[string]bool, moved map[string]string) (res
 			moved[flagKey(filepath.Join(p.root, item.Source))] = filepath.Join(p.root, item.Target)
 		}
 		if destinations != nil {
-			destinations[filepath.Join(p.root, album)] = true
-			top, _, _ := strings.Cut(album, string(filepath.Separator))
-			if top != "." && top != "" {
-				destinations[filepath.Join(p.root, top)] = true
-			}
+			markDestinations(destinations, p.root, item.Target)
 		}
 		if result.Folder == "" || (!firstNew && os.IsNotExist(statErr)) {
 			result.Folder = album

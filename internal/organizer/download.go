@@ -1,12 +1,18 @@
 package organizer
 
+import (
+	"context"
+	"errors"
+)
+
 type DownloadResult struct {
 	ID                  int
 	Availability, Error string
+	Cancelled           bool
 }
 
-func (c *Catalog) DownloadFiles(ids []int, workers int, progress func(int)) []DownloadResult {
-	return downloadBatch(ids, workers, c.Download, progress)
+func (c *Catalog) DownloadFiles(ctx context.Context, ids []int, workers int, progress func(int)) []DownloadResult {
+	return downloadBatch(ids, workers, func(id int) (string, error) { return c.Download(ctx, id) }, progress)
 }
 
 // A failed transfer does not cancel the rest.
@@ -16,6 +22,7 @@ func downloadBatch(ids []int, workers int, download func(int) (string, error), p
 		result := DownloadResult{ID: id, Availability: state}
 		if err != nil {
 			result.Error = err.Error()
+			result.Cancelled = errors.Is(err, context.Canceled)
 		}
 		return result
 	})

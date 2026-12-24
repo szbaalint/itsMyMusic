@@ -2,6 +2,7 @@ package organizer
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -80,7 +81,7 @@ func TestSaveReviewedTags(t *testing.T) {
 			if err != nil || !bytes.Contains(content, audio) {
 				t.Fatal("audio changed", err)
 			}
-			details, err := c.Details(rows[0].ID, false)
+			details, err := c.Details(context.Background(), rows[0].ID, false)
 			if err != nil || details.Tags == nil || details.Tags.InitialKey != "10A" || details.Tags.BPM != "137" {
 				t.Fatal("missing key in catalog", details, err)
 			}

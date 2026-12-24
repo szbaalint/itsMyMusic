@@ -96,6 +96,17 @@ func (c *Catalog) SetOptimized(id int, enabled bool) error {
 }
 
 func (p *Plan) ApplyAndMark() MoveResult {
+	journal, err := journalPath(p.root)
+	if err == nil {
+		// Never replace the record of an earlier, unfinished batch.
+		_, err = recoverJournal(journal)
+	}
+	if err == nil {
+		err = p.writeJournal(journal)
+	}
+	if err != nil {
+		return MoveResult{Error: "Az áthelyezési napló nem menthető: " + err.Error()}
+	}
 	destinations := map[string]bool{}
 	moved := map[string]string{}
 	result := p.apply(destinations, moved)
@@ -106,6 +117,8 @@ func (p *Plan) ApplyAndMark() MoveResult {
 	}
 	if err := relinkPlaylists(moved); err != nil {
 		result.Warning = strings.TrimSpace(result.Warning + " A lejátszási listák frissítése sikertelen: " + err.Error())
+	} else if err := os.Remove(journal); err != nil {
+		result.Warning = strings.TrimSpace(result.Warning + " " + err.Error())
 	}
 	if err := updateFlags(destinations); err != nil {
 		result.Warning = strings.TrimSpace(result.Warning + " A mappajelölés mentése sikertelen: " + err.Error())

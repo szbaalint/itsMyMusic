@@ -1,6 +1,7 @@
 package organizer
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -38,7 +39,7 @@ func (c *Catalog) Inspect(id int) (FileInfo, error) {
 		return result, err
 	}
 	if state == cloud || entry.Availability == cloud {
-		if err := readEntireFile(f, info.Size()); err != nil {
+		if err := readEntireFile(context.Background(), f, info.Size()); err != nil {
 			return result, err
 		}
 		if _, err = f.Seek(0, io.SeekStart); err != nil {
@@ -54,8 +55,20 @@ func (c *Catalog) Inspect(id int) (FileInfo, error) {
 	return result, nil
 }
 
-func readEntireFile(f *os.File, size int64) error {
-	n, err := io.Copy(io.Discard, f)
+type contextReader struct {
+	ctx context.Context
+	io.Reader
+}
+
+func (r contextReader) Read(b []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.Reader.Read(b)
+}
+
+func readEntireFile(ctx context.Context, f *os.File, size int64) error {
+	n, err := io.Copy(io.Discard, contextReader{ctx, f})
 	if err != nil {
 		return fmt.Errorf("Sikertelen letöltés: %w", err)
 	}
@@ -80,7 +93,10 @@ func (c *Catalog) CloudFiles(ids []int) ([]int, error) {
 	return files, nil
 }
 
-func (c *Catalog) Download(id int) (string, error) {
+func (c *Catalog) Download(ctx context.Context, id int) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	if c == nil || id < 0 || id >= len(c.paths) {
 		return "", fmt.Errorf("Érvénytelen fájlazonosító")
 	}
@@ -108,7 +124,7 @@ func (c *Catalog) Download(id int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err = readEntireFile(f, info.Size()); err != nil {
+	if err = readEntireFile(ctx, f, info.Size()); err != nil {
 		return "", err
 	}
 	return availability(path, nil), nil

@@ -191,7 +191,7 @@ func Suggest(tags Tags, filename, folder, parent string) map[string]Suggestion {
 	numbered := match != nil && (strings.HasPrefix(match[1], "0") || strings.TrimSpace(match[2]) != "")
 	if numbered {
 		if n, _ := strconv.Atoi(match[1]); n > 0 {
-			if tags.TrackNumber <= 0 {
+			if tags.TrackNumber <= 0 && !tags.keepTrack {
 				add("TrackNumber", "", strconv.Itoa(n), "Fájlnév")
 			}
 			stem = strings.TrimSpace(match[3])
@@ -204,7 +204,7 @@ func Suggest(tags Tags, filename, folder, parent string) map[string]Suggestion {
 			if n, _ := strconv.Atoi(track[1]); n > 0 {
 				title = track[2]
 				add("Album", tags.Album, parts[2], "Fájlnév")
-				if tags.TrackNumber <= 0 {
+				if tags.TrackNumber <= 0 && !tags.keepTrack {
 					add("TrackNumber", "", strconv.Itoa(n), "Fájlnév")
 				}
 				if tags.Title == stem {
@@ -229,7 +229,7 @@ func Suggest(tags Tags, filename, folder, parent string) map[string]Suggestion {
 		trackArtist = suggestions["Artist"].Value
 	}
 	if cleaned := CleanTitle(trackArtist, tags.Title); cleaned != tags.Title && suggestions["Title"].Value == "" {
-		suggestions["Title"] = Suggestion{Value: cleaned, Source: "Előadó eltávolítása a címből"}
+		suggestions["Title"] = Suggestion{Value: cleaned, Source: "Előadó eltávolítása a címből", original: tags.Title}
 	} else if artist != "" || tags.Artist != "" || albumArtist != "" || numbered {
 		add("Title", tags.Title, CleanTitle(trackArtist, title), "Fájlnév")
 	}
@@ -245,7 +245,7 @@ func Suggest(tags Tags, filename, folder, parent string) map[string]Suggestion {
 		add("Album", tags.Album, album, "Mappa")
 	}
 	add("CatalogNumber", tags.CatalogNumber, code, "Mappa")
-	if len(tags.Year) != 4 || strings.Trim(tags.Year, "0123456789") != "" || tags.Year == "0000" {
+	if !tags.keepYear && (len(tags.Year) != 4 || strings.Trim(tags.Year, "0123456789") != "" || tags.Year == "0000") {
 		add("Year", "", year, "Mappa")
 	}
 	return suggestions

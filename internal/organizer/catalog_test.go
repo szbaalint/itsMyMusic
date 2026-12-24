@@ -1,6 +1,7 @@
 package organizer
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -29,11 +30,11 @@ func TestDesktopCatalog(t *testing.T) {
 		t.Fatal(rows)
 	}
 	for _, id := range []int{-1, 0, 1, 3, 4} {
-		if _, err := c.Details(id, false); err == nil {
+		if _, err := c.Details(context.Background(), id, false); err == nil {
 			t.Fatalf("invalid track %d accepted", id)
 		}
 	}
-	tags, err := c.Details(2, false)
+	tags, err := c.Details(context.Background(), 2, false)
 	if err != nil || tags.Tags.Length != "4:05" {
 		t.Fatal(tags, err)
 	}
@@ -68,7 +69,7 @@ func TestLocalDetailsRechecksAvailability(t *testing.T) {
 	}
 	for _, s := range []string{cloud, unknown, local} {
 		state = s
-		d, err := c.Details(1, true)
+		d, err := c.Details(context.Background(), 1, true)
 		if err != nil || d.Availability != s {
 			t.Fatal(d, err)
 		}

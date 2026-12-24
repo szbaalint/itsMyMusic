@@ -38,6 +38,27 @@ type Desktop struct {
 	plan            *organizer.Plan
 	sequence        int
 	review          *organizer.TagBatch
+	downloadMu      sync.Mutex
+	downloads       context.Context
+	cancelDownloads context.CancelFunc
+}
+
+// Downloads running together share a context. The next one after a stop starts anew.
+func (d *Desktop) downloadContext() context.Context {
+	d.downloadMu.Lock()
+	defer d.downloadMu.Unlock()
+	if d.downloads == nil || d.downloads.Err() != nil {
+		d.downloads, d.cancelDownloads = context.WithCancel(context.Background())
+	}
+	return d.downloads
+}
+
+func (d *Desktop) CancelDownloads() {
+	d.downloadMu.Lock()
+	defer d.downloadMu.Unlock()
+	if d.cancelDownloads != nil {
+		d.cancelDownloads()
+	}
 }
 
 func (d *Desktop) SpotifyStatus() (spotify.Status, error) { return d.spotify.Status() }
@@ -163,6 +184,10 @@ func (d *Desktop) Open(mode string) (out *organizer.Library, opErr error) {
 	if path == "" {
 		return nil, fmt.Errorf("Nincs kiválasztott mappa")
 	}
+	recovered, recoverErr := organizer.RecoverMoves()
+	if recoverErr != nil {
+		applog.Error.Print(recoverErr)
+	}
 	c, err := organizer.ScanCatalog(path)
 	if err != nil {
 		return nil, err
@@ -177,6 +202,17 @@ func (d *Desktop) Open(mode string) (out *organizer.Library, opErr error) {
 		c.Library.Warning = strings.TrimSpace(c.Library.Warning + " A mappajelölések nem olvashatók: " + err.Error())
 		applog.Error.Print(err)
 	}
+	var notes []string
+	if c.Library.Warning != "" {
+		notes = append(notes, c.Library.Warning)
+	}
+	if recovered > 0 {
+		notes = append(notes, fmt.Sprintf("Félbeszakadt áthelyezés helyreállítva, fájlok: %d", recovered))
+	}
+	if recoverErr != nil {
+		notes = append(notes, "A félbeszakadt áthelyezés helyreállítása sikertelen: "+recoverErr.Error())
+	}
+	c.Library.Warning = strings.Join(notes, " · ")
 	d.current = c
 	applog.Info.Printf("Gyűjtemény: %q, %d elem", path, len(c.Library.Entries))
 	return &c.Library, nil
@@ -190,14 +226,17 @@ func (d *Desktop) CloudFiles(ids []int) (out []int, opErr error) {
 }
 
 func (d *Desktop) DownloadFiles(ids []int) []organizer.DownloadResult {
-	d.mu.Lock()
-	defer d.mu.Unlock()
+	// Transfers may take minutes. Do not block playback or closing the app.
+	ctx := d.downloadContext()
+	d.mu.RLock()
+	current, limit := d.current, downloadLimit()
+	d.mu.RUnlock()
 	applog.Info.Printf("Letöltés: %d fájl", len(ids))
-	results := d.current.DownloadFiles(ids, downloadLimit(), func(done int) {
+	results := current.DownloadFiles(ctx, ids, limit, func(done int) {
 		runtime.EventsEmit(d.ctx, "optimization:download", done)
 	})
 	for _, r := range results {
-		if r.Error != "" {
+		if r.Error != "" && !r.Cancelled {
 			applog.Error.Printf("Letöltés #%d: %s", r.ID, r.Error)
 		}
 	}
@@ -481,9 +520,11 @@ func (d *Desktop) Inspect(id int) (out organizer.FileInfo, opErr error) {
 
 func (d *Desktop) ReadTags(id int) (out organizer.Details, opErr error) {
 	defer applog.Operation("Címkeolvasás")(&opErr)
+	ctx := d.downloadContext()
 	d.mu.RLock()
-	defer d.mu.RUnlock()
-	return d.current.Details(id, false)
+	current := d.current
+	d.mu.RUnlock()
+	return current.Details(ctx, id, false)
 }
 
 func (d *Desktop) LocalDetails(root string, ids []int) []organizer.Details {
@@ -494,7 +535,7 @@ func (d *Desktop) LocalDetails(root string, ids []int) []organizer.Details {
 		return out
 	}
 	for _, id := range ids {
-		item, err := d.current.Details(id, true)
+		item, err := d.current.Details(d.ctx, id, true)
 		if err == nil {
 			out = append(out, item)
 		} else {
@@ -519,7 +560,7 @@ func main() {
 		BackgroundColour: options.NewRGB(16, 19, 25),
 		AssetServer:      &assetserver.Options{Assets: web},
 		Windows:          &windows.Options{Theme: windows.Dark},
-		OnShutdown:       func(context.Context) { d.spotify.Cancel(); d.StopPlayback() },
+		OnShutdown:       func(context.Context) { d.spotify.Cancel(); d.CancelDownloads(); d.StopPlayback() },
 		OnStartup:        func(ctx context.Context) { d.ctx = ctx },
 		Bind:             []interface{}{d},
 	})

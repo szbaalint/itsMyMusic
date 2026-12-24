@@ -25,16 +25,18 @@ A projekt gyökeréből futtathatók. A Go-tesztek a csomagok mellett találhat�
 ```powershell
 go test -count=1 ./...
 go vet ./...
-node frontend/test/catalog.test.js
+node --test frontend/test/*.test.js
 ```
+
+A `.github/workflows/release.yml` pull requestnél és a `main` ágra küldött változásoknál is futtatja a teszteket. Kiadás csak sikeres ellenőrzés után készül. Az `internal/spotify` tesztjei ebből kimaradnak, azokat helyben kell futtatni.
 
 ## Újrarendezés
 
-Az `internal/organizer/plan.go` a kijelölt mappák azonosítóiból állítja össze az előnézetet. A GUI a Go oldalon eltárolt terv sorszámát küldi vissza elfogadáskor vagy elutasításkor. A tervet a katalógus cseréje is érvényteleníti. Az `apply.go` ellenőrzi a forrást, a célmappákat és az ütközéseket. Windows alatt a `move_windows.go` felülírás nélkül hívja a MoveFileEx függvényt.
+Az `internal/organizer/plan.go` a kijelölt mappák azonosítóiból állítja össze az előnézetet. A GUI a Go oldalon eltárolt terv sorszámát küldi vissza elfogadáskor vagy elutasításkor. A tervet a katalógus cseréje is érvényteleníti. Az `apply.go` ellenőrzi a forrást, a célmappákat és az ütközéseket. Windows alatt a `move_windows.go` felülírás nélkül hívja a MoveFileEx függvényt. A `journal.go` az első mozgatás előtt az alapértelmezett Home mappába menti a tervet (`pending-moves-*.json`). A fájl a lejátszási listák frissítése után törlődik, megszakadás esetén a következő megnyitás dolgozza fel.
 
 ## Következő fejlesztések fontossági sorrendben
 
-1. **Visszavonás.** Egy későbbi műveleti naplóban rögzíthető minden sikeres mozgatás, hogy az eredeti helyre való visszaállítás előtt is ellenőrizhetők legyenek az ütközések.
+1. **Visszavonás.** A `journal.go` naplója csak a művelet végéig él. Megőrzésével visszavonás is építhető rá, ha az eredeti helyre való visszaállítás előtt is ellenőrizhetők az ütközések.
 2. **Elavult kijelölés kizárása.** Hosszabb elemzéshez kapjon minden beolvasás saját verzióazonosítót. A háttérfeladat induláskor és az eredmény átadásakor is ellenőrizze. A jelenlegi gyökérútvonal-ellenőrzés azonos mappa újraolvasását nem különbözteti meg.
 3. **Nagy gyűjtemények kezelése.** A második lépés minden kijelölt fájlt egyszerre megjelenít. Nagy listáknál érdemes a Grid mintájára csak a látható sorokat kirajzolni. A hibás és kihagyott bejegyzéseket külön jelzés azonosítsa, mert jelenleg a fájlszámba is beleszámíthatnak.
 4. **További egyszerűsítés.** Ha új háttérművelet érkezik, a címkeolvasást és a megszakítás kezelését érdemes kiemelni az App komponensből. A kiadásokhoz egy közös fordítószkript csökkentené az elavult webes csomag beágyazásának esélyét.

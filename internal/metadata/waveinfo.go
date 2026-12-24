@@ -1,83 +1,163 @@
 package metadata
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
 	"os"
 	"strings"
+	"unicode/utf8"
 
 	"go.senan.xyz/taglib"
 )
 
-// Some DJ tools store binary NITR data among LIST/INFO text fields.
-// Expose only text and ID3 to TagLib in a tiny WAV without audio. Keep the
-// original LIST (including NITR) byte-for-byte, writing only a trailing ID3.
+type waveChunk struct {
+	id           string
+	offset, size int64
+}
+
+// Offsets include the 8-byte chunk header, sizes exclude it and the padding.
+func waveChunks(f *os.File) (chunks []waveChunk, end int64, err error) {
+	var b [8]byte
+	le := binary.LittleEndian
+	if _, err = f.ReadAt(b[:], 0); err != nil {
+		return nil, 0, err
+	}
+	end = int64(le.Uint32(b[4:])) + 8
+	for pos := int64(12); pos+8 <= end; {
+		if _, err = f.ReadAt(b[:], pos); err != nil {
+			return nil, 0, err
+		}
+		c := waveChunk{string(b[:4]), pos, int64(le.Uint32(b[4:]))}
+		if pos+8+c.size > end {
+			return nil, 0, fmt.Errorf("Hiányos vagy sérült WAV-fájl.")
+		}
+		chunks = append(chunks, c)
+		pos += 8 + c.size + c.size%2
+	}
+	return chunks, end, nil
+}
+
+func (c waveChunk) read(f *os.File) ([]byte, error) {
+	if c.size > 32<<20 {
+		return nil, fmt.Errorf("Nem támogatott WAV-címkeszerkezet.")
+	}
+	data := make([]byte, 8+c.size+c.size%2)
+	// A missing final padding byte stays zero.
+	_, err := f.ReadAt(data[:8+c.size], c.offset)
+	return data, err
+}
+
+func appendChunk(out []byte, id string, data []byte) []byte {
+	out = append(out, id...)
+	out = binary.LittleEndian.AppendUint32(out, uint32(len(data)))
+	out = append(out, data...)
+	if len(data)%2 != 0 {
+		out = append(out, 0)
+	}
+	return out
+}
+
+// Windows-1252 differs from Latin-1 only in this range.
+var windows1252 = []rune("€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ")
+
+// Many programs store INFO text in the Windows code page. TagLib expects UTF-8
+// and aborts on anything else. Leave out binary data, such as NITR from DJ tools.
+func infoText(data []byte) (text []byte, changed bool) {
+	data = bytes.TrimRight(data, "\x00")
+	if utf8.Valid(data) {
+		return data, false
+	}
+	var out []rune
+	for _, b := range data {
+		switch {
+		case b < 32 && b != '\t' && b != '\r' && b != '\n':
+			return nil, true
+		case b >= 0x80 && b < 0xa0:
+			out = append(out, windows1252[b-0x80])
+		default:
+			out = append(out, rune(b))
+		}
+	}
+	return []byte(string(out)), true
+}
+
+func readableInfo(info []byte) (out []byte, changed bool) {
+	out = []byte("INFO")
+	for fields := info[4:]; len(fields) >= 8; {
+		size := int64(binary.LittleEndian.Uint32(fields[4:]))
+		if size > int64(len(fields)-8) {
+			break
+		}
+		id := string(fields[:4])
+		text, fixed := infoText(fields[8 : 8+size])
+		changed = changed || fixed || id == "NITR"
+		if text != nil && id != "NITR" {
+			out = appendChunk(out, id, append(text, 0))
+		}
+		fields = fields[min(8+size+size%2, int64(len(fields))):]
+	}
+	return out, changed
+}
+
+// Expose only readable text and ID3 to TagLib in a tiny WAV without audio.
+// Keep the samples and the original LIST byte-for-byte, writing only ID3.
 func waveInfo(path string, changes map[string][]string, check func() error) (map[string][]string, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	w, err := ParseWave(f)
-	if err != nil {
+	if _, err = ParseWave(f); err != nil {
 		return nil, err
 	}
-	info, err := f.Stat()
-	if err != nil {
-		return nil, err
-	}
-	end := w.Offset + w.Size + w.Size%2
 	invalid := fmt.Errorf("Nem támogatott WAV-címkeszerkezet.")
-	if w.Offset != 44 || info.Size()-end < 12 || info.Size()-end > 32<<20 {
-		return nil, invalid
-	}
-	le := binary.LittleEndian
-	header := make([]byte, 44)
-	if _, err = f.ReadAt(header, 0); err != nil {
+	chunks, end, err := waveChunks(f)
+	if err != nil {
 		return nil, err
 	}
-	if int64(le.Uint32(header[4:]))+8 != info.Size() {
-		return nil, invalid
-	}
-	tail := make([]byte, info.Size()-end)
-	if _, err = f.ReadAt(tail, end); err != nil {
-		return nil, err
-	}
-	n := int(le.Uint32(tail[4:])) + 8
-	if string(tail[:4]) != "LIST" || string(tail[8:12]) != "INFO" || n < 12 || n > len(tail) || n%2 != 0 {
-		return nil, invalid
-	}
-	oldID3 := tail[n:]
-	if len(oldID3) > 0 && !validID3Chunk(oldID3) {
-		return nil, invalid
-	}
-	text := append([]byte(nil), tail[:12]...)
-	for fields := tail[12:n]; len(fields) > 0; {
-		if len(fields) < 8 {
-			return nil, invalid
+	var info, oldID3 []byte
+	var old *waveChunk
+	changed := false
+	for i, c := range chunks {
+		switch {
+		case strings.EqualFold(c.id, "ID3 "):
+			if old != nil {
+				return nil, invalid
+			}
+			old = &chunks[i]
+			if oldID3, err = c.read(f); err != nil {
+				return nil, err
+			}
+			if !validID3Chunk(oldID3) {
+				return nil, invalid
+			}
+		case c.id == "LIST" && c.size >= 4 && info == nil:
+			data, err := c.read(f)
+			if err != nil {
+				return nil, err
+			}
+			if string(data[8:12]) == "INFO" {
+				info, changed = readableInfo(data[8 : 8+c.size])
+			}
 		}
-		size := int(le.Uint32(fields[4:]))
-		next := 8 + size + size%2
-		if next > len(fields) {
-			return nil, invalid
-		}
-		if string(fields[:4]) != "NITR" {
-			text = append(text, fields[:next]...)
-		}
-		fields = fields[next:]
 	}
-	if len(text) == n {
+	if !changed {
+		// The INFO text is not what TagLib failed on.
 		return nil, invalid
 	}
-	le.PutUint32(text[4:], uint32(len(text)-8))
-	le.PutUint32(header[40:], 0)
-	le.PutUint32(header[4:], uint32(36+len(text)+len(oldID3)))
+	small := []byte("RIFF\x00\x00\x00\x00WAVE")
+	small = appendChunk(small, "fmt ", []byte("\x01\x00\x01\x00\x44\xac\x00\x00\x88\x58\x01\x00\x02\x00\x10\x00"))
+	small = appendChunk(small, "data", nil)
+	small = append(small, oldID3...)
+	small = appendChunk(small, "LIST", info)
+	binary.LittleEndian.PutUint32(small[4:], uint32(len(small)-8))
 	tmp, err := os.CreateTemp("", "itsMyMusic-*.wav")
 	if err != nil {
 		return nil, err
 	}
 	defer os.Remove(tmp.Name())
-	_, err = tmp.Write(append(append(header, oldID3...), text...))
+	_, err = tmp.Write(small)
 	closeErr := tmp.Close()
 	if err != nil {
 		return nil, err
@@ -91,30 +171,58 @@ func waveInfo(path string, changes map[string][]string, check func() error) (map
 	if err = taglib.WriteTags(tmp.Name(), changes, 0); err != nil {
 		return nil, err
 	}
-	data, err := os.ReadFile(tmp.Name())
+	id3, err := savedID3(tmp.Name())
 	if err != nil {
 		return nil, err
 	}
-	if len(data) < 52 {
+	stat, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if stat.Size() != end || end%2 != 0 {
 		return nil, invalid
 	}
-	size := int(le.Uint32(data[48:]))
-	stop := 52 + size + size%2
-	if stop > len(data) || !validID3Chunk(data[44:stop]) {
-		return nil, invalid
+	off, retired := end, int64(0)
+	if old != nil {
+		if old.offset+int64(len(oldID3)) == end {
+			off = old.offset
+		} else {
+			// Other data follows. Append the new tag and retire this one.
+			retired, oldID3 = old.offset, nil
+		}
 	}
-	id3 := data[44:stop]
-	off := end + int64(n)
 	if off+int64(len(id3))-8 > 1<<32-1 {
 		return nil, invalid
 	}
 	if err = check(); err != nil {
 		return nil, err
 	}
-	return nil, replaceWaveID3(path, off, id3, oldID3)
+	return nil, replaceWaveID3(path, off, id3, oldID3, retired)
 }
 
-func replaceWaveID3(path string, off int64, id3, oldID3 []byte) error {
+func savedID3(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	chunks, _, err := waveChunks(f)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range chunks {
+		if strings.EqualFold(c.id, "ID3 ") {
+			data, err := c.read(f)
+			if err == nil && !validID3Chunk(data) {
+				break
+			}
+			return data, err
+		}
+	}
+	return nil, fmt.Errorf("Nem támogatott WAV-címkeszerkezet.")
+}
+
+func replaceWaveID3(path string, off int64, id3, oldID3 []byte, retired int64) error {
 	out, err := os.OpenFile(path, os.O_WRONLY, 0)
 	if err != nil {
 		return err
@@ -133,7 +241,11 @@ func replaceWaveID3(path string, off int64, id3, oldID3 []byte) error {
 		_, err := out.WriteAt(b[:], 4)
 		return err
 	}
-	if err = replace(id3); err != nil {
+	err = replace(id3)
+	if err == nil && retired > 0 {
+		_, err = out.WriteAt([]byte("JUNK"), retired)
+	}
+	if err != nil {
 		if rollback := replace(oldID3); rollback != nil {
 			return fmt.Errorf("%w (visszaállítás: %v)", err, rollback)
 		}

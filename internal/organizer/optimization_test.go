@@ -1,6 +1,7 @@
 package organizer
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -105,5 +106,39 @@ func TestDownloadBatch(t *testing.T) {
 			t.Fatal(r)
 		}
 		seen[r.ID] = true
+	}
+}
+
+func TestCancelledDownload(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "track.mp3")
+	if err := os.WriteFile(path, make([]byte, 1<<20), 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	started := 0
+	results := downloadBatch([]int{1, 2, 3}, 1, func(id int) (string, error) {
+		if ctx.Err() == nil {
+			started++
+		}
+		f, err := os.Open(path)
+		if err != nil {
+			return "", err
+		}
+		defer f.Close()
+		if id == 2 {
+			cancel()
+		}
+		if err = readEntireFile(ctx, f, 1<<20); err != nil {
+			return "", err
+		}
+		return local, nil
+	}, func(int) {})
+	if started != 2 || len(results) != 3 {
+		t.Fatal(started, results)
+	}
+	for _, r := range results {
+		if r.Cancelled != (r.ID > 1) || (r.Availability == local) != (r.ID == 1) {
+			t.Fatal(r)
+		}
 	}
 }

@@ -82,7 +82,7 @@ A jobb szélen lévő **Optimalizáció** gombbal indíthatod a varázslót. A j
 2. **Címkék javítása** – a **Módosítás és tovább** menti a javasolt értékeket, majd megnyitja az újrarendezést. Az **Átugrás** mentés nélkül lép tovább. Ha nincs menthető javaslat, a **Tovább** gomb nyitja meg a következő lépést.
 3. **Mappák újrarendezése** – a program újraolvassa a kiválasztott fájlok tényleges címkéit. Az **Átugrás** bezárja a varázslót áthelyezés nélkül. A **Vissza** gomb újraolvassa a címkéket és visszavisz a második lépésre. A már elmentett címkék megmaradnak.
 
-Ha van csak felhőben lévő fájl, az elemzés előtt választhatsz a letöltés és a kihagyás között. A párhuzamos letöltések száma a Beállításokban módosítható. A jóváhagyott letöltés adatforgalommal jár, a helyi példány a későbbi lépések átugrásakor is megmaradhat.
+Ha van csak felhőben lévő fájl, az elemzés előtt választhatsz a letöltés és a kihagyás között. A párhuzamos letöltések száma a Beállításokban módosítható. A jóváhagyott letöltés adatforgalommal jár, a helyi példány a későbbi lépések átugrásakor is megmaradhat. A **Leállítás** gomb vagy az **Esc** megszakítja a letöltést. Ezután a hátralévő fájlokról újra dönthetsz.
 
 #### Címkék javítása
 
@@ -104,6 +104,8 @@ A táblázat feletti számlálókra kattintva válthatsz az **Összes**, **Módo
 
 Ha a címkék nem olvashatók, a program minden támogatott hangformátumnál megpróbálja a fájl- és mappanévből pótolni a hiányzó mezőket. Az így kapott javaslatok szerkeszthetők. Ha a meglévő címkék mentéskor sem ellenőrizhetők, a program hibát jelez, és nem ír a fájlba. Az `Előadó - Előadó - Album - 04 Cím.wav` névből az album és a sorszám is felismerhető.
 
+A `0` sorszámot és a `0000` évet a program hiányzónak tekinti, és javaslatot adhat helyettük. Az olyan sorszámot, mint a bakelitlemezeknél használt `A1`, megtartja. Ezt kézzel írhatod át.
+
 A becslés tévedhet, ezért mentés előtt ellenőrizd a kiemelt értékeket. A **Módosítás és tovább** az összes menthető javaslatot beírja a zenefájlok címkéibe. A fájlnevek és az útvonalak változatlanok maradnak. A **Vissza** és az × mentés nélkül hagyja el az előnézetet.
 
 A táblázat mappánként váltakozó színnel csoportosítja a fájlokat. A mappanév alatt látszik a fájlnév, a mappanév fölé húzva az egeret a teljes útvonal is olvasható. Az Egyebek oszlop a formátumot és a fájlméretet mutatja.
@@ -118,7 +120,7 @@ A grafikus kiadás a [go-taglib](https://github.com/sentriz/go-taglib) v0.10.4 k
 
 A harmadik lépésben ellenőrizd a tervezett mappafát és az eredeti útvonalakat. A **Változatlanul marad** listán látható a kihagyás oka. Az **Átugrás** elveti a rendezési tervet. Csak az **Elfogadás és áthelyezés** hoz létre mappákat és mozgatja át az előnézetben felsorolt fájlokat.
 
-A cél a megnyitott gyűjtemény gyökeréhez viszonyított `Albumelőadó\[Katalógusszám] Album (Év)\01. Előadó - Cím.kiterjesztés`. Ha nincs külön felismerhető albumelőadó, a címkejavítás a szám előadóját javasolja albumelőadónak. Hiányzó album esetén az alapértelmezett cél például `Zyce\Unknown Album\Zyce - Spirits.mp3`. Év nélkül az albummappa nevéből elmarad az év és a zárójel, például `Pythius\[BLCKTNL012] Abandon\01. Pythius - Air Raid.flac`. Sorszám nélkül a fájlnév `Előadó - Cím.kiterjesztés`. A katalógusszám körül egy pár szögletes zárójel szerepel akkor is, ha a címke már tartalmazza. Katalógusszám nélkül a szögletes zárójel is elmarad. A tiltott karakterek helyére teljes szélességű megfelelőjük kerül, például `Re：Transmissions`.
+A cél a megnyitott gyűjtemény gyökeréhez viszonyított `Albumelőadó\[Katalógusszám] Album (Év)\01. Előadó - Cím.kiterjesztés`. Ha nincs külön felismerhető albumelőadó, a címkejavítás a szám előadóját javasolja albumelőadónak. Hiányzó album esetén az alapértelmezett cél például `Zyce\Unknown Album\Zyce - Spirits.mp3`. Év nélkül az albummappa nevéből elmarad az év és a zárójel, például `Pythius\[BLCKTNL012] Abandon\01. Pythius - Air Raid.flac`. Sorszám nélkül a fájlnév `Előadó - Cím.kiterjesztés`. A katalógusszám körül egy pár szögletes zárójel szerepel akkor is, ha a címke már tartalmazza. Katalógusszám nélkül a szögletes zárójel is elmarad. A tiltott karakterek helyére teljes szélességű megfelelőjük kerül, például `Re：Transmissions`. A mappanevek végéről elmarad a pont és a szóköz, mert a Windows nem engedi meg őket. A `Fred again..` számai így a `Fred again` mappába kerülnek, a címke és a fájlnév nem változik.
 
 A nem támogatott fájlokat (például borítót, PDF-et vagy szövegfájlt) a program az eredeti nevükön helyezi át a forrásmappából az azonosított célmappába. Ha több cél is szóba jön, az előnézetben forrásmappánként kiválaszthatod a kísérőfájlok célmappáját. Egyértelmű vagy kiválasztott cél hiányában a kísérőfájlok a helyükön maradnak.
 
@@ -130,7 +132,7 @@ Ha több kijelölt fájlnak ugyanaz lenne a célmappája és a fájlneve, a prog
 
 A **Tovább az előnézethez** gomb után ellenőrizheted az új neveket és a törlendő forrásokat. A célmappa vagy a csoportosítás módosításakor a program megőrzi a korábbi választásokat és fájlneveket. Csak az új vagy megváltozott ütközésekről kell újra döntened, például ha az új mappában már foglalt a megadott név.
 
-Az előadó vagy számcím nélküli zenék, a már foglalt célútvonalú, továbbra is csak felhőben lévő és ismeretlen elérhetőségű fájlok a helyükön maradnak. A címkék és a fájlok tartalma nem változik. A program nem ír felül meglévő fájlt. Az áthelyezések után törli a kiürült forrásmappákat, ha azokból ténylegesen mozgatott fájlt. A gyűjtemény gyökere, valamint a rejtett fájlt vagy almappát tartalmazó könyvtárak megmaradnak. Elfogadáskor a teljes tervet újra ellenőrzi. Ha mozgatás közben hiba történik, a művelet leáll, a már áthelyezett fájlok az új helyükön maradnak. A program jelzi a darabszámot és a hibát, majd újraolvassa a gyűjteményt. Sikeres áthelyezés után az első új albummappa nyílik meg. Ha minden célmappa létezett már, az első áthelyezett fájl mappája nyílik meg.
+Az előadó vagy számcím nélküli zenék, a már foglalt célútvonalú, továbbra is csak felhőben lévő és ismeretlen elérhetőségű fájlok a helyükön maradnak. A címkék és a fájlok tartalma nem változik. A program nem ír felül meglévő fájlt. Az áthelyezések után törli a kiürült forrásmappákat, ha azokból ténylegesen mozgatott fájlt. A gyűjtemény gyökere, valamint a rejtett fájlt vagy almappát tartalmazó könyvtárak megmaradnak. Elfogadáskor a teljes tervet újra ellenőrzi. Ha mozgatás közben hiba történik, a művelet leáll, a már áthelyezett fájlok az új helyükön maradnak. A program jelzi a darabszámot és a hibát, majd újraolvassa a gyűjteményt. Ha a program áthelyezés közben váratlanul leáll, a következő gyűjtemény megnyitásakor frissíti a már áthelyezett számok hivatkozásait a lejátszási listákban és pótolja a mappajelöléseket. A többi fájl a helyén marad, ezekhez új előnézetet indíthatsz. Sikeres áthelyezés után az első új albummappa nyílik meg. Ha minden célmappa létezett már, az első áthelyezett fájl mappája nyílik meg.
 
 ### Böngészés és részletek
 

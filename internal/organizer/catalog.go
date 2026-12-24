@@ -1,6 +1,7 @@
 package organizer
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -92,7 +93,7 @@ func ScanCatalog(path string) (*Catalog, error) {
 	return c, nil
 }
 
-func (c *Catalog) Details(id int, automatic bool) (Details, error) {
+func (c *Catalog) Details(ctx context.Context, id int, automatic bool) (Details, error) {
 	if c == nil || id < 0 || id >= len(c.paths) || !c.Library.Entries[id].Audio {
 		return Details{}, fmt.Errorf("Nem támogatott fájl")
 	}
@@ -106,7 +107,7 @@ func (c *Catalog) Details(id int, automatic bool) (Details, error) {
 		}
 		read = readResident
 	} else if availability(path, nil) == cloud {
-		if _, err := c.Download(id); err != nil {
+		if _, err := c.Download(ctx, id); err != nil {
 			return d, err
 		}
 	}

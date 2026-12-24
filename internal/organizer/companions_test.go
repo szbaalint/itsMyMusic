@@ -2,6 +2,7 @@ package organizer
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -112,7 +113,7 @@ func TestCloudFilesCheckSelectedFolder(t *testing.T) {
 		}
 		return local
 	}
-	if state, err := c.Download(ids[0]); err != nil || state != local {
+	if state, err := c.Download(context.Background(), ids[0]); err != nil || state != local {
 		t.Fatal(state, err)
 	}
 	if ids, err = c.CloudFiles([]int{0}); err != nil || len(ids) != 0 {

@@ -453,5 +453,11 @@
   "BPM-eltérés legfeljebb 2%": "BPM difference up to 2%",
   "BPM-eltérés 2% felett, legfeljebb 5%": "BPM difference above 2% and up to 5%",
   "BPM-eltérés 5% felett": "BPM difference above 5%",
+  "Félbeszakadt áthelyezés helyreállítva, fájlok:": "Interrupted move recovered, files:",
+  "A félbeszakadt áthelyezés helyreállítása sikertelen:": "Could not recover the interrupted move:",
+  "A(z) %s mező értéke nem őrizhető meg ennél a fájlnál. Előbb írd át: %s": "This file cannot keep the current %s value when other tags are saved. Change it first: %s",
+  "A TagLib nem tudja feldolgozni a fájl címkéit.": "TagLib cannot process this file's tags.",
+  "Nem támogatott WAV-címkeszerkezet.": "Unsupported WAV tag structure.",
+  "Az áthelyezési napló nem menthető:": "Could not save the move journal:",
   "A főmappa nevének mentése sikertelen:": "Could not save main folder name:"
 }

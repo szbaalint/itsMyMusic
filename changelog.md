@@ -12,6 +12,12 @@
 - Select a playlist track to highlight matching and compatible Camelot keys. BPM values appear green within 2%, yellow above 2% through 5%, and red beyond 5%.
 - Changing the destination folder or grouping now preserves your file conflict choices and custom filenames. Only new or invalidated conflicts need another decision.
 - The interface now defaults to English. You can switch to Hungarian in Settings. The app remembers your choice after restart.
+- Placeholder track numbers and years such as 0 or 0000 can now be replaced from the file or folder name. Vinyl positions such as A1 are kept and no longer prevent other tags from being saved.
+- Tracks by artists whose names end in a period, such as Fred again.. or The Notorious B.I.G., can now be organized. Only the folder name omits the trailing period.
+- WAV files with accented or special characters in older, non-Unicode tags can now be read and tagged. This also covers files with additional data chunks.
+- Editing the artist no longer prevents a suggested title correction from being saved.
+- If the app closes unexpectedly while moving files, playlists and folder marks are updated the next time you open a library.
+- Cloud downloads can be stopped immediately, including in the optimization wizard. Playback controls and closing the app no longer wait for them to finish.
 
 ## 0.3.1
 
