@@ -4,10 +4,10 @@
 
 | Feladat | Forrás |
 | --- | --- |
-| Konzol és Windows GUI indítása | `console.go`, `gui_windows.go` |
+| Windows GUI indítása | `gui_windows.go` |
 | Könyvtárfa beolvasása és a GUI-nak átadott katalógus | `internal/organizer/scan.go`, `catalog.go` |
 | Windows fájlelérhetőség, felhőből letöltés elkerülése | `internal/organizer/availability_windows.go` |
-| Konzolos navigáció, keresés, táblázat, beállítások | `internal/organizer/` |
+| Windows-telepítő | `installer/windows.nsi` |
 | Zenei címkék, támogatott formátumok, időtartam | `internal/metadata/` |
 | React indítása, nézetek és gyorsbillentyűk | `frontend/src/main.jsx`, `App.jsx` |
 | Táblázat, mappafa, kezdőnézet és közös gombok | `frontend/src/components/` |

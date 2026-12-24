@@ -6,12 +6,9 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-
-	"itsMyMusic/internal/metadata"
 )
 
 type node struct {
-	music    metadata.Tags
 	name     string
 	info     os.FileInfo
 	children []*node

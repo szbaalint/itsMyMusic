@@ -35,12 +35,3 @@ func SaveFolder(folder string) error {
 	}
 	return os.WriteFile(path, []byte(folder), 0600)
 }
-
-func previousChoice(key func() string) string {
-	for {
-		switch k := key(); k {
-		case "open", "escape", "exit":
-			return k
-		}
-	}
-}

@@ -2,11 +2,18 @@
 
 [Fejlesztői útmutató](docs/fejlesztes.md) · [Funkcióleírási sablon és példa](docs/funkcio-sablon.md)
 
+## Telepítés Windows x64 rendszeren
+
+A [kiadások közül](https://github.com/szbaalint/itsMyMusic/releases) kétféle csomagot tölthetsz le.
+
+- **Telepítő** – Indítsd el az `itsMyMusic-<verzió>-Setup.exe` fájlt, és engedélyezd a rendszergazdai hozzáférést. A Start menü parancsikonja alapból be van jelölve, és minden felhasználónál a grafikus programot indítja. Ha nincs rá szükséged, vedd ki a pipát. A következő oldalon módosíthatod a célmappát (alapból `C:\Program Files\itsMyMusic`). A telepítő létrehozza a mappát. Az alkalmazást a Windows Gépházban a telepített alkalmazások közül távolíthatod el.
+- **Hordozható változat** – Töltsd le az `itsMyMusic-portable.exe` fájlt, és indítsd el telepítés nélkül.
+
 ## Grafikus kiadás
 
 Az **itsMyMusic.exe** a Windows x64 grafikus változat. Az EXE tartalmazza a React felületet, és a Microsoft Edge WebView2 Runtime környezetet használja. Ha ez hiányzik, a [Microsoft oldaláról](https://developer.microsoft.com/microsoft-edge/webview2/) telepíthető. A futtatáshoz Go, Node.js és külön szerver nem szükséges.
 
-A kezdőképernyőn válassz zenemappát, vagy nyisd meg a konzolos és a grafikus kiadás által közösen megjegyzett útvonalat. A bal oldali fa és a felső útvonal segít navigálni. A táblázat fejlécére kattintva rendezhetsz, az oszlophatárokat húzással méretezheted. Az oszlopok ikonjával beállíthatod a látható mezőket. A nézetbeállítások a program bezárásáig élnek.
+A kezdőképernyőn válassz zenemappát, vagy nyisd meg a legutóbb megnyitott mappát. A bal oldali fa és a felső útvonal segít navigálni. A táblázat fejlécére kattintva rendezhetsz, az oszlophatárokat húzással méretezheted. Az oszlopok ikonjával beállíthatod a látható mezőket. A nézetbeállítások a program bezárásáig élnek.
 
 ### Beépített lejátszó
 
@@ -115,81 +122,11 @@ Go 1.24 és Node.js 20.19 vagy újabb verzióval a projekt gyökeréből futtasd
 ```powershell
 npm --prefix frontend ci
 npm --prefix frontend run build
-go build -buildvcs=false -tags "gui,desktop,production" -trimpath -ldflags="-s -w -H windowsgui" -o itsMyMusic.exe .
-```
-
-## Konzolos kiadás
-
-Az itsMyMusic-Console.exe önálló konzolos program 64 bites (x64) Windows 10 és 11 rendszerhez. Első indításkor a meghajtók listája jelenik meg. A program a legutóbb sikeresen beolvasott gyökérmappa útvonalát a Home mappa `last-folder.txt` fájljában tárolja. Következő indításkor az Enter megnyitja ezt a mappát, az Esc a meghajtóválasztóra lép. A parancssorban megadott útvonal elsőbbséget élvez.
-
-Mindkét listában a Page Up és a Page Down egy képernyőnyi elemmel mozgatja a kijelölést.
-
-## Zenekönyvtár kiválasztása
-
-- A ↑ és ↓ nyilakkal jelölj ki egy meghajtót vagy almappát.
-- Az Enter vagy → megnyitja a kijelölt elemet. A böngésző csak az almappákat mutatja.
-- A ← vagy Backspace visszalép egy szintet. A D frissíti és megnyitja a meghajtók listáját.
-- Az Y a felül látható, éppen megnyitott mappát választja ki, és elindítja a teljes beolvasást.
-- Az Esc kilép a programból.
-
-Ha a konzol nem támogatja a választót, az útvonal begépelhető. PowerShellből is indítható például így.
-
-```powershell
-.\itsMyMusic-Console.exe "D:\Saját zene"
-```
-
-## Keresés a katalógusban
-
-- Nyomd meg az **S** billentyűt, írj be egy névrészletet, majd nyomj Entert. A Backspace törli az utolsó karaktert, az Esc megszakítja a bevitelt.
-- A keresés a kiválasztott gyökérmappa és az összes almappa fájl- és mappaneveiben keres, a kiterjesztést és az ismert zenei címkéket is beleértve. Minden szónak ugyanahhoz az elemhez kell illeszkednie, tetszőleges sorrendben. A kis- és nagybetűk azonosnak számítanak. A keresés csak a memóriában lévő listát használja.
-- A **Tab** vált a Mappák és a Találatok fül között. Az aktív fület türkiz háttér és szögletes zárójel jelöli. Mindkét fül megőrzi a kijelölést.
-- A találatok táblázatában a fájladatok és a már betöltött zenei címkék mellett a Mappa oszlop a gyökérhez viszonyított útvonalat mutatja. A pont a gyökérmappát jelöli. 130 karakter alatt az M billentyűvel válthatsz a két oszlopcsoport között.
-- A találatok között a nyilakkal és a Page Up / Page Down billentyűkkel mozoghatsz. Az **Enter** megnyitja a kiválasztott mappát, fájl esetén a fájl mappájába ugrik és kijelöli a fájlt. Innen az I billentyűvel kérheted a címkéket.
-
-## Beolvasás és böngészés
-
-A program az egész mappafát beolvassa a memóriába. A táblázat oszlopai a típus (T), a teljes fájl- vagy mappanév, a fájlméret, a helyi módosítási idő és a kiterjesztés. A méret két tizedesjeggyel jelenik meg, 1024 KB alatt KB-ban, attól kezdve MB-ban (1 KB = 1024 bájt). A mappáknál a méret és a kiterjesztés üres. A hosszú neveket a program a képernyőn rövidíti. A mappák bejárása és a nézetváltás során a program nem olvassa a zenefájlok tartalmát.
-
-### Zenei címkék kézi betöltése
-
-Jelölj ki egy zenefájlt, majd nyomd meg az **I** billentyűt. A program csak ezt a fájlt nyitja meg a címkék beolvasásához. Ez a felhőből akár a teljes fájl letöltését is elindíthatja. A címkék a mappafa újraolvasásáig vagy kilépésig maradnak a memóriában. Az Artist, Title, Album, Length és Release year oszlopokban a hiányzó adatok üresen maradnak. A **Shift+I** az aktuális mappa összes támogatott zenefájlját megnyitja, a rejtett fájlsorokat is beleértve. Ez az összes érintett fájl felhőből történő letöltését elindíthatja. Az almappákat kihagyja. A végén megjelenik a címkével, illetve játékidővel rendelkező fájlok és a hibák száma.
-
-A Length oszlop perc:másodperc formában mutatja a TLEN (ID3v2.3/2.4) vagy TLE (ID3v2.2) ezredmásodperces értékét. Ezek hiányában az alkalmazás az egyéni DURATION és LENGTH címkékből is elfogadja a perc:másodperc vagy óra:perc:másodperc alakú értékeket. FLAC-fájloknál időcímke hiányában a STREAMINFO fejlécben tárolt mintaszámból és mintavételi frekvenciából határozza meg a játékidőt, a hanganyag dekódolása nélkül. MPEG-1 Layer III MP3 esetén a program először a Xing, Info vagy VBRI fejléc keretszámát keresi. Ennek hiányában az első négy azonos bitrátájú keret alapján, a fájlméretből becsli a hosszt az ID3 adatok levonásával. Változó bitráta esetén ez pontatlan lehet. Ha egyik forrás sem használható, a cella üres marad. A kiadási év hiányában a felvétel évét használja, ha ismert.
-
-Az **M** mindkét fülön megjeleníti vagy elrejti a zenei oszlopokat. A kézi beállítás a katalógus bezárásáig megmarad. Az első kapcsolásig a betöltött címkék automatikusan megjelennek. Legalább 130 karakter széles ablakban a zenei adatok a fájladatok mellett jelennek meg, keskenyebb ablakban a helyükön.
-
-A címkeolvasó a [dhowden/tag](https://github.com/dhowden/tag) könyvtárat használja ([licenc](LICENSE-tag.txt)). A fájlokat érintetlenül hagyja. A bejárás során a szimbolikus linkeket kihagyja, a hozzáférési hibákat jelzi.
-
-A kiválasztott mappában először a közvetlen almappák (türkiz, D jelölés), majd a fájlok (világosszürke, üres oszlop) látszanak, csoportonként névsorrendben. A lista a konzol méretéhez igazodik, és a kijelöléssel együtt gördül.
-
-- ↑ és ↓ mozgatja a kijelölést. Enter vagy → megnyitja a mappát.
-- ← vagy Backspace visszalép az előző kijelöléshez. A gyökérből a D billentyűvel választhatsz másik meghajtót.
-- F megjeleníti vagy elrejti az aktuális mappa fájljait.
-- Esc kilép.
-
-### Szöveges tartalék mód
-
-Ha a konzol nem támogatja a nyílbillentyűs böngészést, a következő parancsok használhatók.
-
-| Parancs | Művelet |
-| --- | --- |
-| Sorszám | Közvetlen almappa megnyitása vagy fájl útvonalának és adatainak megjelenítése |
-| .. | Egy szinttel fel a gyökérig |
-| / | Vissza a gyökérbe |
-| fa | Az aktuális mappa teljes fája |
-| lista | Az aktuális szint számozott listája |
-| új vagy uj | Mappaválasztó megnyitása |
-| q | Kilépés |
-
-## Fordítás Windows x64 rendszeren Go 1.24 használatával
-
-```powershell
-go test -buildvcs=false ./...
-go build -buildvcs=false -trimpath -ldflags="-s -w" -o itsMyMusic-Console.exe .
+go build -buildvcs=false -tags "desktop,production" -trimpath -ldflags="-s -w -H windowsgui" -o itsMyMusic.exe .
 ```
 
 ## Automatikus Windows-kiadások
 
-A verziót a gyökérben lévő [manifest.MF](manifest.MF) adja meg `version=0.1.1` formában. A verzió emeléséhez ezt a fájlt módosítsd. A fordító mindkét EXE-be beágyazza a verziót, amelyet az ablak címsorában vagy az `itsMyMusic-Console.exe --version` paranccsal ellenőrizhetsz.
+A verziót a gyökérben lévő [manifest.MF](manifest.MF) adja meg `version=0.1.1` formában. A verzió emeléséhez ezt a fájlt módosítsd. A fordító az EXE-be beágyazza a verziót, amelyet az ablak címsorában ellenőrizhetsz.
 
-A GitHub Actions a `main` ágra küldött commitokhoz külön kiadásokat készít. Az első feltöltéskor az ág aktuális állapotát fordítja le. Később több commit együttes feltöltésekor a főág első szülő szerinti történetét követi, így egy merge egy kiadást eredményez. A címke a verziót és a commit rövid azonosítóját tartalmazza. A ZIP neve például `itsMyMusic-0.1.1.zip`. A két önálló EXE közül elég a használni kívántat kicsomagolni.
+A GitHub Actions a `main` ágra küldött commitokhoz külön kiadásokat készít. Az első feltöltéskor az ág aktuális állapotát fordítja le. Később több commit együttes feltöltésekor a főág első szülő szerinti történetét követi, így egy merge egy kiadást eredményez. A címke a verziót és a commit rövid azonosítóját tartalmazza. A hordozható változat neve minden kiadásban `itsMyMusic-portable.exe`. A telepítő neve például `itsMyMusic-0.1.1-Setup.exe`.

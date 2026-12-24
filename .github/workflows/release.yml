@@ -61,29 +61,33 @@ jobs:
         run: |
           npm --prefix frontend ci
           npm --prefix frontend run build
-      - name: Build Windows x64 binaries
+      - name: Build Windows x64 binary
         env:
           GOOS: windows
           GOARCH: amd64
           CGO_ENABLED: '0'
         run: |
-          go build -buildvcs=false -trimpath -tags gui,desktop,production -ldflags="-s -w -H windowsgui" -o itsMyMusic.exe .
-          go build -buildvcs=false -trimpath -ldflags="-s -w" -o itsMyMusic-Console.exe .
-          python3 -m zipfile -c "itsMyMusic-$VERSION.zip" itsMyMusic.exe itsMyMusic-Console.exe
+          go build -buildvcs=false -trimpath -tags desktop,production -ldflags="-s -w -H windowsgui" -o itsMyMusic.exe .
+          cp itsMyMusic.exe itsMyMusic-portable.exe
+      - name: Build Windows installer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nsis
+          makensis -WX -DVERSION="$VERSION" installer/windows.nsi
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v$VERSION-${REVISION:0:12}"
-          archive="itsMyMusic-$VERSION.zip"
+          assets=("itsMyMusic-portable.exe" "itsMyMusic-$VERSION-Setup.exe")
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "$archive" --clobber
+            gh release upload "$tag" "${assets[@]}" --clobber
           else
             latest=false
             if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" == "$REVISION" ]]; then
               latest=true
             fi
-            gh release create "$tag" "$archive" --target "$REVISION" --latest="$latest" \
+            gh release create "$tag" "${assets[@]}" --target "$REVISION" --latest="$latest" \
               --title "itsMyMusic $VERSION (${REVISION:0:12})" \
-              --notes "Windows x64 · itsMyMusic.exe + itsMyMusic-Console.exe. A grafikus felülethez Microsoft Edge WebView2 Runtime szükséges."
+              --notes "Windows x64 · Telepítő (Setup.exe) és hordozható EXE (itsMyMusic-portable.exe). A grafikus felülethez Microsoft Edge WebView2 Runtime szükséges."
           fi
