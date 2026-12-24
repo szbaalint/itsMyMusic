@@ -12,12 +12,43 @@ InstallDir "$PROGRAMFILES64\itsMyMusic"
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_BUTTON "Indítás"
+!define MUI_FINISHPAGE_TEXT "Az itsMyMusic telepítése sikerült. Az Indítás megnyitja a programot, a Befejezés csak a telepítőt zárja be."
+!define MUI_FINISHPAGE_CANCEL_ENABLED
+!define MUI_CUSTOMFUNCTION_ABORT FinishWithoutLaunch
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW ShowFinish
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE LeaveFinish
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Hungarian"
 
 Var PreviousDir
+Var LaunchOnFinish
+
+Function ShowFinish
+  StrCpy $LaunchOnFinish 1
+  SendMessage $mui.Button.Cancel ${WM_SETTEXT} 0 "STR:Befejezés"
+  ${NSD_SetFocus} $mui.Button.Next
+FunctionEnd
+
+; On the last page, route Cancel through the normal successful finish.
+Function FinishWithoutLaunch
+  ${If} $LaunchOnFinish == 1
+    StrCpy $LaunchOnFinish 0
+    System::Call 'user32::PostMessageW(p $HWNDPARENT, i ${WM_COMMAND}, p 1, p 0)'
+    Abort
+  ${EndIf}
+FunctionEnd
+
+Function LeaveFinish
+  ${If} $LaunchOnFinish == 1
+    ; Let the desktop shell launch the app outside the elevated installer.
+    Exec '"$WINDIR\explorer.exe" "$INSTDIR\itsMyMusic.exe"'
+    IfErrors 0 +2
+    MessageBox MB_ICONEXCLAMATION "A program nem indult el. Kézzel is megnyithatod a telepítési mappából."
+  ${EndIf}
+FunctionEnd
 
 Function .onInit
   ${IfNot} ${RunningX64}

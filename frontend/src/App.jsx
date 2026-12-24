@@ -683,14 +683,26 @@ export function App() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
+  async function installUpdate() {
+    if (busy) return;
+    setNotice("");
+    setBusy("Frissítés letöltése és a telepítő indítása…");
+    try {
+      await api().InstallUpdate();
+    } catch (error) {
+      setNotice(String(error));
+      setBusy("");
+    }
+  }
   const settingsButton = (
     <div className="flex items-center gap-2">
       {updateVersion && (
         <IconButton
           icon={ArrowUpCircle}
-          label={`Frissítés érhető el (${updateVersion}) – GitHub-kiadások megnyitása`}
+          label={`Frissítés érhető el (${updateVersion}) – Telepítő letöltése és indítása`}
           style={{ color: "var(--accent)" }}
-          onClick={() => api().OpenReleases().catch((e) => setNotice(String(e)))}
+          disabled={!!busy}
+          onClick={installUpdate}
         />
       )}
       <IconButton

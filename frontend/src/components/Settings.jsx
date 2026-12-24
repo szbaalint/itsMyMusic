@@ -121,8 +121,9 @@ export function Settings({ desktop, close, onSaved, onSpotifyChange }) {
             />
             <p>
               Indításkor és mentés után ellenőrizzük a GitHub-kiadásokat.
-              Új verziónál a felső sávban megjelenő nyíl a kiadások oldalát
-              nyitja meg a böngészőben.
+              A felső sávban megjelenő nyíl letölti és elindítja a telepítőt.
+              Sikeres indításkor az itsMyMusic bezárul. Csak megbízható
+              GitHub-tárolót adj meg.
             </p>
           </fieldset>
           <fieldset disabled={waiting}>

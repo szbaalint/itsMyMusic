@@ -27,6 +27,7 @@ import (
 var assets embed.FS
 
 type Desktop struct {
+	updateMu        sync.Mutex
 	spotify         *spotify.Client
 	playback        *organizer.Playback
 	playbackVersion uint64
@@ -94,7 +95,12 @@ func (d *Desktop) CheckForUpdates() (version string, err error) {
 	return update.Check(d.ctx, p.UpdateURL, appVersion)
 }
 
-func (d *Desktop) OpenReleases() error {
+func (d *Desktop) InstallUpdate() (err error) {
+	if !d.updateMu.TryLock() {
+		return fmt.Errorf("Már folyamatban van egy frissítés.")
+	}
+	defer d.updateMu.Unlock()
+	defer applog.Operation("Frissítés telepítése")(&err)
 	p, err := d.Preferences()
 	if err != nil {
 		return err
@@ -102,7 +108,13 @@ func (d *Desktop) OpenReleases() error {
 	if !p.CheckUpdates || !update.ValidURL(p.UpdateURL) {
 		return fmt.Errorf("Ellenőrizd a frissítési beállításokat.")
 	}
-	return browser.OpenURL(p.UpdateURL)
+	err = update.Install(d.ctx, p.UpdateURL, appVersion, func(path string) error {
+		return winapi.ShellExecute(0, winapi.StringToUTF16Ptr("runas"), winapi.StringToUTF16Ptr(path), nil, nil, winapi.SW_SHOWNORMAL)
+	})
+	if err == nil {
+		runtime.Quit(d.ctx)
+	}
+	return err
 }
 
 func (d *Desktop) ChooseHome() (string, error) {

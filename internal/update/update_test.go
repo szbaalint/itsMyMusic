@@ -40,7 +40,7 @@ func TestCheck(t *testing.T) {
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(string(data)))}, nil
 		})}
 		got, err := check(context.Background(), client, DefaultURL, tc.current)
-		if err != nil || got != tc.want || pages != 2 {
+		if err != nil || got.Version != tc.want || pages != 2 {
 			t.Fatal(tc, got, err, pages)
 		}
 	}
