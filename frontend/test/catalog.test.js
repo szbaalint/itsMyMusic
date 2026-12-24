@@ -1,0 +1,147 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  applyLocalDetails,
+  catalog,
+  folderView,
+  selectRows,
+  searchEntries,
+  spotifySearchQuery,
+  setAvailability,
+} from "../src/lib/catalog.js";
+
+test("a partial batch leaves failed tracks eligible for a later read", () => {
+  const rows = [{ ID: 0, Dir: true }, { ID: 1 }, { ID: 2 }, { ID: 3 }];
+  applyLocalDetails(rows, [
+    { ID: 2, Availability: "Letöltve", Tags: { Artist: "Ella" } },
+    { ID: 3, Availability: "Csak a felhőben", Tags: null },
+  ]);
+  assert.equal(rows[1].checked, undefined);
+  assert.equal(rows[2].checked, true);
+  assert.equal(rows[2].Artist, "Ella");
+  assert.equal(rows[3].Availability, "Csak a felhőben");
+});
+
+test("catalog keeps files under their immediate parent", () => {
+  const { rows, files, folders, bytes } = catalog({
+    Entries: [
+      { ID: 0, Dir: true, Parent: -1 },
+      { ID: 1, Dir: true, Parent: 0 },
+      { ID: 2, Dir: false, Parent: 1, Size: 42 },
+    ],
+  });
+  assert.deepEqual(rows[0].children, [rows[1]]);
+  assert.deepEqual(rows[1].children, [rows[2]]);
+  assert.deepEqual([files, folders, bytes], [1, 1, 42]);
+});
+
+test("resolve the destination in the refreshed catalog", () => {
+  const lib = catalog({
+    Entries: [
+      { ID: 0, Dir: true, Parent: -1 },
+      { ID: 1, Dir: true, Parent: 0, Name: "Old" },
+      { ID: 2, Dir: true, Parent: 0, Name: "Artist" },
+      { ID: 3, Dir: true, Parent: 2, Name: "Album (2026)" },
+    ],
+  });
+  assert.deepEqual(folderView(lib, "Artist\\Album (2026)"), {
+    folder: 3,
+    expanded: new Set([0, 2, 3]),
+  });
+  assert.equal(folderView(lib, "").folder, 0);
+});
+
+test("additive selection toggles folders only and retains the most recent focus", () => {
+  const rows = [{ Dir: true }, { Dir: true }, { Dir: true }, { Dir: false }];
+  let ids = selectRows(rows, undefined, 1, true);
+  assert.deepEqual(ids, [1]);
+  ids = selectRows(rows, ids, 2, true);
+  assert.deepEqual(ids, [1, 2]);
+  assert.deepEqual(selectRows(rows, ids, 1, false), [1]);
+  assert.deepEqual(selectRows(rows, ids, 3, true), [3]);
+  assert.deepEqual(selectRows(rows, [3], 2, true), [2]);
+  ids = selectRows(rows, ids, 2, true);
+  assert.deepEqual(ids, [1]);
+  assert.deepEqual(selectRows(rows, ids, 1, true), []);
+});
+
+test("folder availability includes nested files and follows downloads", () => {
+  const { rows } = catalog({
+    Entries: [
+      { ID: 0, Dir: true, Parent: -1 },
+      { ID: 1, Dir: true, Parent: 0 },
+      { ID: 2, Parent: 1, Size: 1, Availability: "Csak a felhőben" },
+      { ID: 3, Parent: 0, Size: 1, Availability: "Letöltve" },
+      { ID: 4, Dir: true, Parent: 0, Availability: "Letöltve" },
+    ],
+  });
+  assert.equal(rows[1].Availability, "Csak a felhőben");
+  assert.equal(rows[0].Availability, "Részben letöltve");
+  setAvailability(rows, rows[2], "Letöltve");
+  assert.equal(rows[0].Availability, "Letöltve");
+  assert.equal(rows[1].Availability, "Letöltve");
+  applyLocalDetails(rows, [{ ID: 2, Availability: "Ismeretlen" }]);
+  assert.equal(rows[0].Availability, "Ismeretlen");
+  assert.equal(rows[4].Availability, "Letöltve");
+});
+
+test("search includes matching folders and files, excluding the root and unrelated children", () => {
+  const rows = [
+    { Name: "Élő gyűjtemény", Dir: true, Parent: -1 },
+    { Name: "Élő zene", Dir: true, Parent: 0 },
+    { Name: "Other.flac", Parent: 1 },
+    { Name: "Album", Dir: true, Parent: 1 },
+    { Name: "ÉLŐ.mp3", Parent: 3 },
+  ];
+  assert.deepEqual(searchEntries(rows, "élŐ"), [rows[1], rows[4]]);
+  assert.deepEqual(searchEntries(rows, "lbu"), [rows[3]]);
+  assert.deepEqual(searchEntries(rows, ""), []);
+});
+
+test("all words match one name or its known tags in any order", () => {
+  const song = {
+    ID: 0,
+    Parent: 1,
+    Name: "01. Hedflux - Music Is My Weapon (Far Too Loud Remix).mp3",
+  };
+  const folder = { Parent: 1, Dir: true, Name: "Hedflux Collection" };
+  const rows = [song, folder];
+  for (const q of ["hedflux loud", "  LOUD   hedFlux\tremix "])
+    assert.deepEqual(searchEntries(rows, q), [song]);
+  assert.deepEqual(searchEntries(rows, "collection hed"), [folder]);
+  for (const q of ["collection loud", "  ", "hedflux ANJ139D"])
+    assert.deepEqual(searchEntries(rows, q), []);
+  applyLocalDetails(rows, [
+    {
+      ID: 0,
+      Tags: {
+        CatalogNumber: "ANJ139D",
+        AlbumArtist: "Guest",
+        InitialKey: "A minor",
+      },
+    },
+  ]);
+  assert.deepEqual(searchEntries(rows, "guest hedflux anj139d 8a"), [song]);
+});
+
+test("Spotify artist and title find tracks outside the playlist", () => {
+  const query = spotifySearchQuery({
+    Artist: "Hedflux, Far Too Loud",
+    Title: "Music Is My Weapon - Remix",
+  });
+  const local = {
+    Parent: 1,
+    Name: "01. Hedflux - Music Is My Weapon (Far Too Loud Remix).mp3",
+  };
+  const tagged = {
+    Parent: 2,
+    Name: "01.flac",
+    Artist: "Hedflux",
+    Title: "Music Is My Weapon (Far Too Loud Remix)",
+  };
+  assert.deepEqual(
+    searchEntries([local, tagged, { Parent: 3, Name: "Hedflux.mp3" }], query),
+    [local, tagged],
+  );
+  assert.equal(spotifySearchQuery({ Title: "Éjféli dal" }), "Éjféli dal");
+});

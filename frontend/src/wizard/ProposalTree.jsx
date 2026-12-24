@@ -1,0 +1,120 @@
+import React from "react";
+import { FolderOpen, FileMusic, File } from "lucide-react";
+import { count } from "../lib/format.js";
+
+export function ProposalTree({ plan, root, choose }) {
+  const artists = new Map(),
+    skipped = [];
+  for (const item of plan.Items) {
+    if (item.Reason) {
+      skipped.push(item);
+      continue;
+    }
+    const parts = item.Target.split(/[\\/]/);
+    const name = parts.pop();
+    if (plan.MainFolder) parts.shift();
+    const [artist = "", album = ""] = parts;
+    if (!artists.has(artist)) artists.set(artist, new Map());
+    const albums = artists.get(artist);
+    if (!albums.has(album)) albums.set(album, []);
+    albums
+      .get(album)
+      .push({ name, source: item.Source, companion: item.Companion });
+  }
+  return (
+    <>
+      <p>
+        Áthelyezhető: {count(plan.Count)} · Változatlan: {count(skipped.length)}
+        <br />A fájlok csak elfogadáskor kerülnek az új helyükre.
+      </p>
+      <div className="tree overview proposal">
+        <div className="plan-root">{root}</div>
+        {plan.Choices?.map(
+          (choice, index) =>
+            choice.Albums?.length > 1 && (
+              <label key={choice.Folder} className="album-choice">
+                Kísérőfájlok célmappája ·{" "}
+                {choice.Folder === "." ? root : choice.Folder}
+                <select
+                  value={choice.Albums.indexOf(choice.Selected)}
+                  onChange={(e) => choose(index, Number(e.target.value))}
+                >
+                  <option value={-1}>Maradjanak a jelenlegi helyükön</option>
+                  {choice.Albums.map((album, i) => (
+                    <option key={album} value={i}>
+                      {album === "." ? root : album}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ),
+        )}
+        {artists.size > 0 && (
+          <PreviewFolder name={plan.MainFolder}>
+            {Array.from(artists, ([artist, albums]) => (
+              <PreviewFolder name={artist} key={artist}>
+                {Array.from(albums, ([album, files]) => {
+                  const list = (
+                    <ul key={album}>
+                      {files
+                        .sort((a, b) =>
+                          a.name.localeCompare(b.name, "hu", { numeric: true }),
+                        )
+                        .map((file) => (
+                          <li key={file.source}>
+                            {file.companion ? <File /> : <FileMusic />}
+                            <div>
+                              {file.name}
+                              <small>Jelenleg: {file.source}</small>
+                            </div>
+                          </li>
+                        ))}
+                    </ul>
+                  );
+                  return album ? (
+                    <details open key={album}>
+                      <summary>{album}</summary>
+                      {list}
+                    </details>
+                  ) : (
+                    list
+                  );
+                })}
+              </PreviewFolder>
+            ))}
+          </PreviewFolder>
+        )}
+        {!plan.Items.length && <p>A kijelölt mappákban nincs fájl.</p>}
+        {skipped.length > 0 && (
+          <details open={!plan.Count}>
+            <summary>Változatlanul marad ({count(skipped.length)})</summary>
+            <ul>
+              {skipped.map((item) => (
+                <li key={item.Source}>
+                  <div>
+                    {item.Source}
+                    <small>{item.Reason}</small>
+                    {item.Target && <small>Cél: {item.Target}</small>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+    </>
+  );
+}
+
+function PreviewFolder({ name, children }) {
+  if (!name) return children;
+  return (
+    <details open>
+      <summary className="included">
+        <FolderOpen />
+        {name}
+      </summary>
+      {children}
+    </details>
+  );
+}

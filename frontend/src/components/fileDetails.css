@@ -1,0 +1,114 @@
+.file-details {
+  flex: 1;
+  overflow: auto;
+  padding: 22px clamp(16px, 3vw, 48px);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.file-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.file-title > svg {
+  color: var(--accent);
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.file-title h2 {
+  flex: 1;
+  font-size: 19px;
+  font-weight: 650;
+}
+.file-group {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+.file-group h3 {
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.file-group dl {
+  display: grid;
+  grid-template-columns: minmax(125px, 25%) 1fr;
+}
+.file-group dt,
+.file-group dd {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.file-group dt {
+  color: var(--soft);
+  padding-right: 14px;
+}
+.file-group dd {
+  white-space: pre-wrap;
+}
+.file-details [role] {
+  margin-bottom: 16px;
+  color: var(--soft);
+}
+.file-details [role="alert"] {
+  color: var(--fg);
+}
+.tab-list {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  gap: inherit;
+  min-width: 0;
+  overflow-x: auto;
+}
+.tabs .wizard-tab {
+  margin-left: auto;
+  flex: none;
+}
+.wizard-tab svg {
+  color: var(--accent);
+}
+
+@media (max-width: 1100px) {
+  .tabs button:not(:first-child) {
+    padding: 0 7px;
+    font-size: 13px;
+  }
+  .tabs {
+    gap: 4px;
+  }
+}
+.file-cover {
+  width: 88px;
+  height: 88px;
+  flex: none;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--panel);
+}
+.file-title .open-folder {
+  flex: none;
+  border: 1px solid var(--line);
+  color: var(--accent);
+  padding: 0 12px;
+}
+.details-filename {
+  max-width: clamp(100px, 16vw, 260px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--soft);
+}
+@media (max-width: 1150px) {
+  .details-filename {
+    max-width: 100px;
+  }
+  .tabs:has(.details-filename) kbd {
+    display: none;
+  }
+}

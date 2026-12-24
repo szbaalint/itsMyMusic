@@ -1,0 +1,1256 @@
+import { camelot } from "./lib/camelot.js";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import {
+  Play,
+  Link2,
+  Unlink,
+  WandSparkles,
+  ListMusic,
+  Info,
+  ListPlus,
+  ListMinus,
+  Settings as SettingsIcon,
+  FolderOpen,
+  FolderTree,
+  Search,
+  ChevronRight,
+  ArrowUp,
+  ArrowLeft,
+  RefreshCw,
+  Tags,
+  HardDrive,
+  Columns3,
+  LoaderCircle,
+  Keyboard,
+  X,
+  Sun,
+  Moon,
+  PanelLeft,
+  Download,
+} from "lucide-react";
+import { cx, count, size, toggled } from "./lib/format.js";
+import {
+  columns,
+  musicFields,
+  collate,
+  catalog,
+  applyLocalDetails,
+  setAvailability,
+  folderView,
+  selectRows,
+  searchEntries,
+  spotifySearchQuery,
+} from "./lib/catalog.js";
+import { Brand, IconButton } from "./components/Brand.jsx";
+import { PlaylistPanel, PlaylistPicker } from "./components/Playlists.jsx";
+import {
+  playlistColumns,
+  playlistContent,
+  reorderMixed,
+  trackPath,
+} from "./lib/playlists.js";
+import { pairedRows } from "./lib/pairing.js";
+import { TrackLinks } from "./components/TrackLinks.jsx";
+import { SpotifyLink } from "./components/SpotifyLink.jsx";
+import { Settings } from "./components/Settings.jsx";
+import { processTracks } from "./lib/downloads.js";
+import { Start } from "./components/Start.jsx";
+import { Tree } from "./components/Tree.jsx";
+import { FileDetails } from "./components/FileDetails.jsx";
+import { FolderMenu } from "./components/FolderMenu.jsx";
+import { Player, playable } from "./components/Player.jsx";
+import { Grid } from "./components/Grid.jsx";
+import { Wizard } from "./wizard/Wizard.jsx";
+
+const api = () => window.go.main.Desktop;
+const shortcuts = [
+  ["↑ ↓", "Mozgás"],
+  ["PgUp / PgDn", "Lapozás"],
+  ["Enter", "Megnyitás vagy ugrás"],
+  ["Backspace", "Szülőmappa"],
+  ["S", "Keresés"],
+  ["Tab", "Fülváltás"],
+  ["I", "Kijelölt zenefájl letöltése"],
+  ["Shift + I", "Összes letöltése"],
+  ["M", "Címkék"],
+  ["F", "Fájlok megjelenítése"],
+  ["D", "Mappaválasztó"],
+];
+export function App() {
+  const [previous, setPrevious] = useState(""),
+    [lib, setLib] = useState(null),
+    [busy, setBusy] = useState(""),
+    [notice, setNotice] = useState("");
+  const [light, setLight] = useState(false),
+    [side, setSide] = useState(true),
+    [menu, setMenu] = useState(""),
+    [expanded, setExpanded] = useState(new Set([0]));
+  const [folder, setFolder] = useState(0),
+    [profile, setProfile] = useState(null),
+    [tab, setTab] = useState("folders"),
+    [wizardOpen, setWizardOpen] = useState(null),
+    [context, setContext] = useState(null),
+    [widths, setWidths] = useState({}),
+    [selected, setSelected] = useState({}),
+    [query, setQuery] = useState(""),
+    [input, setInput] = useState("");
+  const [sort, setSort] = useState(["Name", 1]),
+    [files, setFiles] = useState(true),
+    [music, setMusic] = useState(true),
+    [hidden, setHidden] = useState([]),
+    [revision, setRevision] = useState(0);
+  const searchRef = useRef(null),
+    stop = useRef(false);
+  useEffect(() => {
+    api()
+      .Previous()
+      .then(setPrevious)
+      .catch((e) => setNotice(String(e)));
+  }, []);
+  const [panel, setPanel] = useState("library");
+  const [lists, setLists] = useState([]);
+  const [playlistID, setPlaylistID] = useState("");
+  const [order, setOrder] = useState("modified");
+  const [picker, setPicker] = useState(null);
+  const selectedList = lists.find((list) => list.ID === playlistID);
+  const playingList = tab === "playlist" && !!selectedList;
+  const [spotifyVersion, refreshSpotify] = useState(0);
+  const [spotify, setSpotify] = useState(null);
+  const link = playingList ? selectedList.SpotifyURL : "";
+  useEffect(() => {
+    if (!link) {
+      setSpotify(null);
+      return;
+    }
+    let active = true;
+    setSpotify({ link, loading: true });
+    api()
+      .SpotifyTracks(link)
+      .then((tracks) => {
+        if (active) setSpotify({ link, tracks });
+      })
+      .catch((error) => {
+        if (active) setSpotify({ link, error: String(error) });
+      });
+    return () => {
+      active = false;
+    };
+  }, [link, playlistID, spotifyVersion]);
+  const remote = link && spotify?.link === link ? spotify.tracks : null;
+  const { available, missing } = useMemo(
+    () => playlistContent(selectedList, lib?.rows ?? [], remote),
+    [selectedList, lib, remote],
+  );
+  const [pairing, setPairing] = useState(null);
+  function saveLinks(song, locals) {
+    return changePlaylist(
+      "trackLinks",
+      playlistID,
+      JSON.stringify({ ID: song.ID, Paths: locals.map(trackPath) }),
+    );
+  }
+  function linkActions(entry) {
+    const actions = [
+      [
+        "Keresés a katalógusban",
+        Search,
+        () => {
+          const text = spotifySearchQuery(entry.remoteTrack ?? entry);
+          setInput(text);
+          search(text);
+        },
+      ],
+      [
+        entry.remoteTrack ? "Párosítás szerkesztése" : "Összekapcsolás",
+        Link2,
+        () => setPairing(entry),
+      ],
+    ];
+    if (entry.remoteTrack)
+      actions.push([
+        "Összekapcsolás feloldása",
+        Unlink,
+        () =>
+          saveLinks(entry.remoteTrack, []).catch((e) => setNotice(String(e))),
+      ]);
+    return actions;
+  }
+  function openPlaylist(list) {
+    if (playingList && playlistID === list.ID) refreshSpotify((n) => n + 1);
+    setPlaylistID(list.ID);
+    setTab("playlist");
+    setNotice("");
+  }
+  async function changePlaylist(action, id, value = "", trackID = -1) {
+    const next = await api().ChangePlaylist(action, id, value, trackID);
+    setLists(next);
+    if (action === "delete" && id === playlistID) {
+      setPlaylistID("");
+      if (tab === "playlist") setTab("folders");
+      if (profile?.origin === "playlist")
+        setProfile({ ...profile, origin: "folders" });
+    }
+    return next;
+  }
+  async function moveTrack(entry, { action, target }) {
+    try {
+      if (link) {
+        const order = reorderMixed(selectedList, remote, entry, target, action);
+        await changePlaylist("order", playlistID, JSON.stringify(order));
+      } else
+        await changePlaylist(action, playlistID, trackPath(target), entry.ID);
+      select(entry.ID);
+    } catch (error) {
+      setNotice(String(error));
+    }
+  }
+  async function removeTrack(path) {
+    try {
+      await changePlaylist("remove", playlistID, path);
+    } catch (error) {
+      setNotice(String(error));
+    }
+  }
+  const details = tab === "details";
+  const wizard = tab === "wizard";
+  const results = tab === "results";
+  const dir = lib?.rows[folder];
+  const path = [];
+  for (let p = dir; p; p = lib.rows[p.Parent]) path.unshift(p);
+  const fields = playingList
+    ? Object.keys(playlistColumns)
+    : Object.keys(columns).filter(
+        (k) =>
+          (results || playingList || k !== "Folder") &&
+          (music || !musicFields.includes(k)) &&
+          !hidden.includes(k),
+      );
+  const hits = useMemo(
+    () => searchEntries(lib?.rows, query),
+    [query, lib, revision],
+  );
+  // Only process tracks in the active folder or result set. A changed
+  // view cancels queued batches. The Go side revalidates each file.
+  const scope =
+    wizard || details
+      ? null
+      : playingList
+        ? available
+        : results
+          ? hits
+          : files
+            ? dir?.children
+            : null;
+  // Refresh matches after tag reads without restarting the same batch queue.
+  const scopeKey = scope === hits ? query : scope;
+  useEffect(() => {
+    if (!lib || busy || !scope) return;
+    let cancelled = false;
+    const pending = scope.filter(
+      (e) => e.Audio && e.Availability === "Letöltve" && !e.checked,
+    );
+    async function readLocal() {
+      for (let start = 0; start < pending.length && !cancelled; start += 12) {
+        const batch = pending.slice(start, start + 12);
+        try {
+          const data = await api().LocalDetails(
+            lib.Root,
+            batch.map((e) => e.ID),
+          );
+          if (cancelled) return;
+          applyLocalDetails(lib.rows, data);
+          setRevision((r) => r + 1);
+        } catch (error) {
+          if (!cancelled) setNotice(String(error));
+          break;
+        }
+      }
+    }
+    const timer = setTimeout(readLocal, 160);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [lib, busy, scopeKey]);
+  const rows = useMemo(() => {
+    if (!dir) return [];
+    if (playingList) return pairedRows(available, selectedList.TrackLinks);
+    const [field, direction] = sort;
+    const value = (e) =>
+      field === "InitialKey"
+        ? camelot(e.InitialKey)
+        : field === "Type"
+          ? e.Ext
+          : field === "Length" && e.Length
+            ? e.Length.split(":").reduce((n, t) => n * 60 + Number(t), 0)
+            : (e[field] ?? "");
+    return [...(results ? hits : files ? dir.children : dir.dirs)].sort(
+      (a, b) =>
+        Number(b.Dir) - Number(a.Dir) ||
+        direction * collate.compare(value(a), value(b)),
+    );
+  }, [
+    dir,
+    playingList,
+    selectedList,
+    playingList ? revision : 0,
+    available,
+    results,
+    hits,
+    files,
+    sort,
+    musicFields.includes(sort[0]) ||
+    sort[0] === "InitialKey" ||
+    sort[0] === "BPM" ||
+    sort[0] === "Availability"
+      ? revision
+      : 0,
+  ]);
+  const loc = playingList
+    ? "playlist-" + playlistID
+    : results
+      ? "results"
+      : folder;
+  const selection = selected[loc];
+  const selectedIds = useMemo(() => new Set(selection), [selection]);
+  const multiple = selectedIds.size > 1;
+  const index =
+    rows.length && selection?.length !== 0
+      ? Math.max(
+          0,
+          rows.findIndex((e) => e.ID === selection?.at(-1)),
+        )
+      : -1;
+  const item = rows[index];
+  const select = (id, additive = false) =>
+    setSelected((s) => ({
+      ...s,
+      [loc]: playingList ? [id] : selectRows(lib.rows, s[loc], id, additive),
+    }));
+  const toggle = (id) => setExpanded((old) => toggled(old, id));
+  function folderMenu(event, entry, inGrid = false) {
+    event.preventDefault();
+    if (busy || menu) return;
+    const ids = inGrid && selectedIds.has(entry.ID) ? selection : [entry.ID];
+    if (inGrid && !selectedIds.has(entry.ID)) select(entry.ID);
+    setContext({ entry, ids, x: event.clientX, y: event.clientY });
+  }
+  async function explore(entry) {
+    try {
+      await api().ExploreFolder(entry.ID);
+    } catch (e) {
+      setNotice("A mappa megnyitása nem sikerült: " + String(e));
+    }
+  }
+  async function removeFolder(ids) {
+    if (busy) return;
+    setBusy("Mappák ellenőrzése…");
+    const target = path
+      .slice(1)
+      .map((row) => row.Name)
+      .join("/");
+    try {
+      const deleted = await api().DeleteFolders(ids);
+      if (deleted) {
+        await open("refresh", "Törölt mappák: " + count(deleted), target);
+      }
+    } catch (error) {
+      await open("refresh", "A törlés nem sikerült: " + String(error), target);
+    } finally {
+      setBusy("");
+    }
+  }
+  function go(id, focus) {
+    const entry = lib.rows[id];
+    if (!entry || !entry.Dir) return;
+    const s = new Set(expanded);
+    for (let p = entry; p; p = lib.rows[p.Parent]) s.add(p.ID);
+    setExpanded(s);
+    setFolder(id);
+    setTab("folders");
+    setNotice(entry.Problem);
+    if (focus != null) setSelected((prev) => ({ ...prev, [id]: [focus] }));
+  }
+  function closeDetails() {
+    setTab(
+      profile.origin === "wizard" && !wizardOpen ? "folders" : profile.origin,
+    );
+    setProfile(null);
+  }
+  async function toggleOptimized(entry) {
+    const enabled = !entry.Optimized;
+    try {
+      await api().SetOptimized(entry.ID, enabled);
+      entry.Optimized = enabled;
+      setRevision((n) => n + 1);
+    } catch (error) {
+      setNotice("A mappajelölés mentése sikertelen: " + String(error));
+    }
+  }
+  const [track, setTrack] = useState(null);
+  const playbackRequest = useRef(0);
+  function closePlayer() {
+    playbackRequest.current++;
+    setTrack(null);
+    api()
+      .StopPlayback()
+      .catch((e) => setNotice(String(e)));
+  }
+  async function playTrack(row) {
+    const entry = playable(row);
+    if (!entry) return inspect(row);
+    const key = ++playbackRequest.current;
+    setSide(true);
+    setTrack({ entry: row, key });
+    try {
+      const info = await api().PlayTrack(entry.ID, trackPath(entry));
+      if (key !== playbackRequest.current) return;
+      if (!info.URL) return;
+      if (info.Artist) entry.Artist = info.Artist;
+      if (info.Title) entry.Title = info.Title;
+      setAvailability(lib.rows, entry, info.Availability);
+      setRevision((r) => r + 1);
+      setTrack({ entry: row, key, info });
+    } catch (error) {
+      if (key === playbackRequest.current)
+        setTrack({ entry: row, key, error: String(error) });
+    }
+  }
+  async function inspect(entry) {
+    if (entry.Spotify) return;
+    entry = entry.locals?.[0] ?? entry;
+    if (entry.Dir) return activate(entry);
+    if (entry.Problem) return setNotice(entry.Problem);
+    const request = { entry, origin: details ? profile.origin : tab };
+    setProfile(request);
+    setTab("details");
+    try {
+      const info = await api().Inspect(entry.ID);
+      setAvailability(lib.rows, entry, info.Availability);
+      if (info.Report && !info.Report.Warning) {
+        Object.assign(entry, info.Report.Tags);
+        entry.checked = true;
+      }
+      setRevision((r) => r + 1);
+      // A late download must never replace a newer file or reopen a closed tab.
+      setProfile((current) =>
+        current === request ? { ...request, info } : current,
+      );
+    } catch (error) {
+      setProfile((current) =>
+        current === request ? { ...request, error: String(error) } : current,
+      );
+    }
+  }
+  function activate(e) {
+    if (!e || e.Spotify) return;
+    if (e.Dir) {
+      if (results) setFiles(true);
+      go(e.ID);
+    } else if (results || playingList) {
+      setFiles(true);
+      go(e.Parent, e.ID);
+    }
+  }
+  function up() {
+    if (results || playingList) setTab("folders");
+    else if (folder) go(dir.Parent, folder);
+  }
+  function search(text) {
+    setQuery(text);
+    setTab("results");
+    setSelected((s) => ({ ...s, results: undefined }));
+  }
+  async function open(mode, summary = "", target = "") {
+    if (busy) return;
+    setBusy(mode === "choose" ? "Mappaválasztás…" : "Katalógus beolvasása…");
+    setNotice("");
+    try {
+      const data = await api().Open(mode);
+      if (!data) return;
+      const next = catalog(data);
+      try {
+        setLists(await api().Playlists());
+      } catch (error) {
+        setLists([]);
+        data.Warning = [data.Warning, String(error)]
+          .filter(Boolean)
+          .join(" · ");
+      }
+      setPlaylistID("");
+      setPicker(null);
+      setProfile(null);
+      setLib(next);
+      setPrevious(data.Root);
+      const view = folderView(next, target);
+      setExpanded(view.expanded);
+      setTab("folders");
+      setWizardOpen(null);
+      setFolder(view.folder);
+      setSelected({});
+      setQuery("");
+      setInput("");
+      setFiles(true);
+      setNotice([summary, data.Warning].filter(Boolean).join(" · "));
+    } catch (e) {
+      setNotice([summary, String(e)].filter(Boolean).join(" · "));
+    } finally {
+      setBusy("");
+    }
+  }
+  async function tags(all) {
+    if (busy || !lib || (all && (results || playingList))) return;
+    const tracks = all
+      ? dir.children.filter((e) => e.Audio)
+      : item?.Audio
+        ? [item.locals?.[0] ?? item]
+        : [];
+    if (!tracks.length) {
+      setNotice("Nincs kijelölt zenefájl.");
+      return;
+    }
+    let failures = 0,
+      done = 0,
+      found = 0;
+    stop.current = false;
+    setMusic(true);
+    setNotice("");
+    setBusy("Letöltés · 0 / " + tracks.length);
+    try {
+      const limit = all ? await api().DownloadLimit() : 1;
+      await processTracks(
+        tracks,
+        limit,
+        () => stop.current,
+        async (e) => {
+          try {
+            const t = await api().ReadTags(e.ID);
+            setAvailability(lib.rows, e, t.Availability);
+            e.checked = true;
+            Object.assign(e, t.Tags);
+            if (t.Tags && Object.values(t.Tags).some(Boolean)) found++;
+          } catch {
+            failures++;
+          }
+          done++;
+          setBusy("Letöltés · " + done + " / " + tracks.length);
+        },
+      );
+    } catch (error) {
+      setNotice(String(error));
+      return;
+    } finally {
+      setBusy("");
+    }
+    setRevision((v) => v + 1);
+    setNotice(
+      "Feldolgozva: " +
+        done +
+        " · Adatokkal: " +
+        found +
+        " · Hiba: " +
+        failures,
+    );
+  }
+  useEffect(() => {
+    function key(e) {
+      if (
+        document.querySelector("dialog[open]") ||
+        e.target.closest?.(".mini-player")
+      )
+        return;
+      if (picker) {
+        if (e.key === "Escape") setPicker(null);
+        return;
+      }
+
+      if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+      const k = e.key.toLowerCase();
+      if (busy) {
+        if (k === "escape") stop.current = true;
+        return;
+      }
+      if (context) {
+        if (k === "escape") setContext(null);
+        return;
+      }
+      if (menu) {
+        if (k === "escape") setMenu("");
+        return;
+      }
+      if (!lib) {
+        if (e.target.tagName === "BUTTON" && k === "enter") return;
+        if (k === "enter" || k === "escape" || k === "d") {
+          e.preventDefault();
+          open(k === "enter" && previous ? "previous" : "choose");
+        }
+        return;
+      }
+      if (e.target === searchRef.current) {
+        if (k === "escape") {
+          setTab("folders");
+          e.target.blur();
+          return;
+        }
+        if (k === "enter") {
+          search(input);
+          e.target.blur();
+          return;
+        }
+        if (k !== "tab") return;
+        e.target.blur();
+      }
+      if (k === "tab" && !e.target.closest?.(".wizard")) {
+        e.preventDefault();
+        const tabs = ["folders", "results"];
+        if (selectedList) tabs.push("playlist");
+        if (profile) tabs.push("details");
+        if (wizardOpen) tabs.push("wizard");
+        setTab(
+          tabs[
+            (tabs.indexOf(tab) + (e.shiftKey ? -1 : 1) + tabs.length) %
+              tabs.length
+          ],
+        );
+        return;
+      }
+      if (details && k === "escape") closeDetails();
+      if (wizard || details) return;
+      const page = Math.max(
+        1,
+        Math.floor(
+          ((document.querySelector(".gridview")?.clientHeight || 400) - 36) /
+            38,
+        ),
+      );
+      const steps = {
+        arrowup: -1,
+        arrowdown: 1,
+        pageup: -page,
+        pagedown: page,
+      };
+      if (k in steps) {
+        const row =
+          rows[Math.max(0, Math.min(rows.length - 1, index + steps[k]))];
+        if (row) select(row.ID);
+      } else
+        switch (k) {
+          case "s":
+            searchRef.current.focus();
+            searchRef.current.select();
+            break;
+          case "enter":
+          case "arrowright":
+            if (!multiple) activate(item);
+            break;
+          case "arrowleft":
+          case "backspace":
+            up();
+            break;
+          case "i":
+            if (!e.repeat) tags(e.shiftKey);
+            break;
+          case "m":
+            if (!playingList) setMusic((v) => !v);
+            break;
+          case "f":
+            if (!results && !playingList) setFiles((v) => !v);
+            break;
+          case "d":
+            open("choose");
+            break;
+          case "escape":
+            setNotice("");
+            break;
+          default:
+            return;
+        }
+      e.preventDefault();
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+  const settingsButton = (
+    <IconButton
+      icon={SettingsIcon}
+      label="Beállítások"
+      onClick={() => setMenu("settings")}
+    />
+  );
+  const theme = (
+    <IconButton
+      icon={light ? Moon : Sun}
+      label="Téma váltása"
+      onClick={() => setLight(!light)}
+    />
+  );
+  return (
+    <div className={cx("app", light && "light")}>
+      {!lib ? (
+        <Start
+          previous={previous}
+          open={open}
+          settingsButton={settingsButton}
+        />
+      ) : (
+        <>
+          <header>
+            <Brand />
+            <label className="search">
+              <Search />
+              <input
+                ref={searchRef}
+                value={input}
+                placeholder="Fájlok, mappák és címkék keresése…"
+                onChange={(e) => {
+                  setInput(e.target.value);
+                  search(e.target.value);
+                }}
+              />
+              {input ? (
+                <IconButton
+                  icon={X}
+                  label="Törlés"
+                  onClick={() => {
+                    setInput("");
+                    setQuery("");
+                    setTab("folders");
+                  }}
+                />
+              ) : (
+                <kbd>S</kbd>
+              )}
+            </label>
+            <div className="flex items-center gap-2">
+              <IconButton
+                icon={Keyboard}
+                label="Billentyűparancsok"
+                onClick={() => setMenu("keys")}
+              />
+              {settingsButton}
+              {theme}
+              <button className="primary" onClick={() => open("choose")}>
+                <FolderOpen />
+                Mappa választása
+              </button>
+            </div>
+          </header>
+          <main>
+            <aside style={side ? undefined : { display: "none" }}>
+              <div
+                className="side-tabs"
+                role="tablist"
+                aria-label="Oldalsáv nézete"
+              >
+                <button
+                  role="tab"
+                  aria-selected={panel === "library"}
+                  className={panel === "library" ? "on" : ""}
+                  onClick={() => setPanel("library")}
+                >
+                  Könyvtár
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={panel === "lists"}
+                  className={panel === "lists" ? "on" : ""}
+                  onClick={() => setPanel("lists")}
+                >
+                  Lejátszási listák
+                </button>
+              </div>
+              {panel === "lists" ? (
+                <PlaylistPanel
+                  lists={lists}
+                  current={playlistID}
+                  open={openPlaylist}
+                  change={changePlaylist}
+                  order={order}
+                  setOrder={setOrder}
+                />
+              ) : (
+                <>
+                  <div className="section">
+                    <span>KÖNYVTÁR</span>
+                    <IconButton
+                      icon={RefreshCw}
+                      label="Újraolvasás"
+                      onClick={() => open("refresh")}
+                    />
+                  </div>
+                  <div className="tree">
+                    <Tree
+                      entry={lib.rows[0]}
+                      toggleOptimized={toggleOptimized}
+                      {...{
+                        expanded,
+                        toggle,
+                        go,
+                        folderMenu,
+                        current: folder,
+                      }}
+                    />
+                  </div>
+                </>
+              )}
+              {track && (
+                <Player key={track.key} track={track} close={closePlayer} />
+              )}
+              <div className="disk">
+                <HardDrive />
+                <span title={lib.Root}>{lib.Root}</span>
+              </div>
+            </aside>
+            <section>
+              <div className="tabs">
+                <div className="tab-list">
+                  <IconButton
+                    icon={PanelLeft}
+                    label="Oldalsáv"
+                    onClick={() => setSide(!side)}
+                  />
+                  <button
+                    className={tab === "folders" ? "active" : ""}
+                    onClick={() => setTab("folders")}
+                  >
+                    <FolderTree />
+                    Mappák
+                  </button>
+                  <button
+                    className={results ? "active" : ""}
+                    onClick={() => setTab("results")}
+                  >
+                    <Search />
+                    Találatok <b>{hits.length}</b>
+                  </button>
+                  {selectedList && (
+                    <button
+                      className={playingList ? "active" : ""}
+                      title={selectedList.Name}
+                      onClick={() => openPlaylist(selectedList)}
+                    >
+                      <ListMusic />
+                      <span className="details-filename">
+                        {selectedList.Name}
+                      </span>
+                    </button>
+                  )}
+                  {profile && (
+                    <button
+                      className={details ? "active" : ""}
+                      title={profile.entry.Name}
+                      onClick={() => setTab("details")}
+                    >
+                      Részletek{" "}
+                      <span className="details-filename">
+                        {profile.entry.Name}
+                      </span>
+                    </button>
+                  )}
+                  <kbd>Tab</kbd>
+                </div>
+                <button
+                  className={cx("wizard-tab", wizard && "active")}
+                  onClick={() => {
+                    if (!wizardOpen)
+                      setWizardOpen({
+                        folders:
+                          multiple && tab === "folders" ? selection : [folder],
+                        key: (wizardOpen?.key ?? 0) + 1,
+                      });
+                    setTab("wizard");
+                  }}
+                >
+                  <WandSparkles /> Optimalizáció
+                </button>
+              </div>
+              {wizardOpen && (
+                <Wizard
+                  key={wizardOpen.key}
+                  initialFolders={wizardOpen.folders}
+                  lib={lib}
+                  active={wizard}
+                  inspect={inspect}
+                  desktop={api()}
+                  setBusy={setBusy}
+                  onSaved={(result) => {
+                    if (result.Saved) setProfile(null);
+                  }}
+                  onApplied={async (result) => {
+                    setWizardOpen(null);
+                    setProfile(null);
+                    setTab("folders");
+                    const summary =
+                      "Áthelyezve: " +
+                      count(result.Moved) +
+                      " fájl" +
+                      (result.Error
+                        ? " · A művelet leállt. " + result.Error
+                        : "");
+                    await open(
+                      "refresh",
+                      [summary, result.Warning].filter(Boolean).join(" · "),
+                      result.Folder,
+                    );
+                  }}
+                  onFinish={async (saved) => {
+                    setWizardOpen(null);
+                    setTab("folders");
+                    if (saved?.Saved)
+                      await open(
+                        "refresh",
+                        "Módosított fájlok: " + count(saved.Saved),
+                        path
+                          .slice(1)
+                          .map((row) => row.Name)
+                          .join("/"),
+                      );
+                  }}
+                />
+              )}
+              {details && (
+                <FileDetails
+                  key={profile.entry.ID}
+                  profile={profile}
+                  openFolder={async () => {
+                    try {
+                      await api().OpenContainingFolder(profile.entry.ID);
+                    } catch (error) {
+                      setNotice(
+                        "A mappa megnyitása nem sikerült: " + String(error),
+                      );
+                    }
+                  }}
+                  close={closeDetails}
+                  retry={() => inspect(profile.entry)}
+                />
+              )}
+              {!wizard && !details && (
+                <>
+                  <div className="crumbs">
+                    <IconButton
+                      icon={results || playingList ? ArrowLeft : ArrowUp}
+                      disabled={!playingList && !results && !folder}
+                      label="Vissza"
+                      onClick={up}
+                    />
+                    {playingList ? (
+                      <>
+                        <strong className="truncate" title={selectedList.Name}>
+                          {selectedList.Name} ·{" "}
+                          {selectedList.Tracks.length + (remote?.length ?? 0)}{" "}
+                          szám
+                        </strong>
+                        <SpotifyLink
+                          key={selectedList.ID}
+                          list={selectedList}
+                          change={changePlaylist}
+                        />
+                      </>
+                    ) : results ? (
+                      <strong>
+                        {query ? "„" + query + "”" : "Keresés"} · {hits.length}{" "}
+                        találat
+                      </strong>
+                    ) : (
+                      path.map((e) => (
+                        <React.Fragment key={e.ID}>
+                          <ChevronRight />
+                          <button
+                            onContextMenu={(event) => folderMenu(event, e)}
+                            onClick={() => go(e.ID)}
+                          >
+                            {e.Name}
+                          </button>
+                        </React.Fragment>
+                      ))
+                    )}
+                  </div>
+                  {link &&
+                    spotify?.link === link &&
+                    (spotify.loading || spotify.error) && (
+                      <div className="spotify-status" role="status">
+                        {spotify.loading ? (
+                          <>
+                            <LoaderCircle className="animate-spin" />
+                            Spotify-számok betöltése…
+                          </>
+                        ) : (
+                          <>
+                            {spotify.error}
+                            <button
+                              onClick={() => refreshSpotify((n) => n + 1)}
+                            >
+                              Újra
+                            </button>
+                            <button onClick={() => setMenu("settings")}>
+                              Beállítások
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  {playingList && missing.length > 0 && (
+                    <details className="playlist-missing">
+                      <summary>
+                        {missing.length} szám nem érhető el ebben a
+                        gyűjteményben
+                      </summary>
+                      {missing.map((path) => (
+                        <div key={path} className="flex items-center gap-2">
+                          <IconButton
+                            icon={ListMinus}
+                            label={"Eltávolítás a listáról: " + path}
+                            onClick={() => removeTrack(path)}
+                          />
+                          <span className="truncate" title={path}>
+                            {path}
+                          </span>
+                        </div>
+                      ))}
+                    </details>
+                  )}
+                  <div className="tools">
+                    {playingList ? (
+                      <span className="playlist-hint">
+                        A sorrend módosításához húzd a számot a kívánt helyre.
+                      </span>
+                    ) : (
+                      <button
+                        className={music ? "on" : ""}
+                        aria-pressed={music}
+                        onClick={() => setMusic(!music)}
+                      >
+                        <Tags />
+                        Címkék<kbd>M</kbd>
+                      </button>
+                    )}
+                    <button
+                      disabled={!item?.Audio}
+                      title="A kijelölt zenefájl letöltése és címkéinek beolvasása"
+                      onClick={() => tags(false)}
+                    >
+                      <Download />
+                      Letöltés<kbd>I</kbd>
+                    </button>
+                    <IconButton
+                      icon={ListPlus}
+                      label="Hozzáadás lejátszási listához"
+                      disabled={!item?.Audio}
+                      onClick={() => setPicker(item)}
+                    />
+                    {playingList && (
+                      <IconButton
+                        icon={ListMinus}
+                        label="Eltávolítás a listáról"
+                        disabled={!item?.Audio}
+                        onClick={() => removeTrack(trackPath(item))}
+                      />
+                    )}
+                    {!results && !playingList && (
+                      <button
+                        title="Az aktuális mappa összes támogatott zenefájljának letöltése"
+                        disabled={!dir.children.some((e) => e.Audio)}
+                        onClick={() => tags(true)}
+                      >
+                        <Download />
+                        Összes letöltése<kbd>Shift I</kbd>
+                      </button>
+                    )}
+                    {!playingList && (
+                      <IconButton
+                        label="Oszlopok"
+                        icon={Columns3}
+                        onClick={() => setMenu("columns")}
+                        className="ml-auto"
+                      />
+                    )}
+                  </div>
+                  <Grid
+                    {...{
+                      widths,
+                      setWidths,
+                      rows,
+                      fields,
+                      select,
+                      activate: playTrack,
+                      trackMenu: (event, entry) =>
+                        setContext({
+                          entry,
+                          ids: [entry.ID],
+                          x: event.clientX,
+                          y: event.clientY,
+                        }),
+                      moveTrack: playingList ? moveTrack : undefined,
+                      toggleOptimized,
+                      folderMenu,
+                      selectedIds,
+                      sort,
+                      setSort,
+                    }}
+                    selected={index}
+                    view={loc}
+                  />
+                </>
+              )}
+            </section>
+          </main>
+          <footer>
+            <span className="dot" /> {count(lib.folders)} mappa <em />{" "}
+            {count(lib.files)} fájl <em /> {size(lib.bytes)}{" "}
+            {!wizard && !details && (
+              <>
+                <span
+                  className="ml-auto truncate"
+                  title={multiple ? undefined : item?.Problem || item?.Name}
+                >
+                  {multiple
+                    ? count(selectedIds.size) + " mappa kijelölve"
+                    : item?.Problem || item?.Name}
+                </span>
+                <em />
+                {index + 1} / {rows.length}
+              </>
+            )}
+          </footer>
+        </>
+      )}
+      {picker && (
+        <PlaylistPicker
+          entry={picker}
+          lists={lists}
+          close={() => setPicker(null)}
+          add={async (list) => {
+            await changePlaylist("add", list.ID, "", picker.ID);
+            setNotice("Hozzáadva: " + list.Name);
+          }}
+          create={async (name) => {
+            await changePlaylist("create", "", name, picker.ID);
+            setPanel("lists");
+            setSide(true);
+            setNotice("Hozzáadva: " + name);
+          }}
+          remove={
+            playingList
+              ? () => changePlaylist("remove", playlistID, trackPath(picker))
+              : null
+          }
+        />
+      )}
+      {pairing && (
+        <TrackLinks
+          entry={pairing}
+          rows={rows}
+          save={saveLinks}
+          close={() => setPairing(null)}
+        />
+      )}
+      {context && (
+        <FolderMenu
+          context={context}
+          actions={
+            context.entry.Spotify
+              ? linkActions(context.entry)
+              : context.entry.Audio
+                ? [
+                    ...(context.entry.remoteTrack
+                      ? linkActions(context.entry)
+                      : []),
+                    ...(playable(context.entry)
+                      ? [["Lejátszás", Play, () => playTrack(context.entry)]]
+                      : []),
+                    ["Részletek", Info, () => inspect(context.entry)],
+                    [
+                      "Hozzáadás listához",
+                      ListPlus,
+                      () => setPicker(context.entry),
+                    ],
+                  ]
+                : undefined
+          }
+          dismiss={setContext}
+          open={(entry) => go(entry.ID)}
+          explore={explore}
+          optimize={(ids) => {
+            setWizardOpen({
+              folders: ids,
+              key: (wizardOpen?.key ?? 0) + 1,
+            });
+            setTab("wizard");
+          }}
+          remove={removeFolder}
+        />
+      )}
+      {menu === "settings" && (
+        <Settings
+          desktop={api()}
+          close={() => setMenu("")}
+          onSpotifyChange={() => refreshSpotify((n) => n + 1)}
+        />
+      )}
+      {menu && menu !== "settings" && (
+        <div className="overlay" onClick={() => setMenu("")}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h2>
+                {menu === "keys" ? "Billentyűparancsok" : "Látható oszlopok"}
+              </h2>
+              <IconButton
+                icon={X}
+                label="Bezárás"
+                onClick={() => setMenu("")}
+              />
+            </div>
+            {menu === "keys"
+              ? shortcuts.map(([key, label]) => (
+                  <p key={key}>
+                    {label}
+                    <kbd>{key}</kbd>
+                  </p>
+                ))
+              : Object.keys(columns)
+                  .filter(
+                    (k) =>
+                      k !== "Name" &&
+                      (results || playingList || k !== "Folder"),
+                  )
+                  .map((k) => (
+                    <label key={k}>
+                      <input
+                        type="checkbox"
+                        checked={!hidden.includes(k)}
+                        onChange={() => {
+                          if (musicFields.includes(k)) setMusic(true);
+                          setHidden(
+                            hidden.includes(k)
+                              ? hidden.filter((x) => x !== k)
+                              : [...hidden, k],
+                          );
+                        }}
+                      />
+                      {columns[k][0]}
+                    </label>
+                  ))}
+          </div>
+        </div>
+      )}
+      {busy && (
+        <div className="overlay">
+          <div className="dialog flex items-center gap-3">
+            <LoaderCircle className="animate-spin" />
+            <span className="truncate">{busy}</span>
+            {busy.startsWith("Letöltés · ") && !wizard && (
+              <button onClick={() => (stop.current = true)}>Leállítás</button>
+            )}
+          </div>
+        </div>
+      )}
+      {notice && (
+        <div className="notice" role="status">
+          {notice}
+          <IconButton icon={X} label="Bezárás" onClick={() => setNotice("")} />
+        </div>
+      )}
+    </div>
+  );
+}

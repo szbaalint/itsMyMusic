@@ -1,0 +1,64 @@
+.crumbs .spotify-button {
+  flex-shrink: 0;
+  color: #9199a4;
+}
+.crumbs .spotify-button.linked {
+  color: #1ed760;
+}
+.light .crumbs .spotify-button.linked {
+  color: #10843a;
+}
+.spotify-button svg {
+  width: 23px;
+  height: 23px;
+}
+.spotify-dialog {
+  width: min(520px, 92vw);
+}
+.spotify-dialog .unlink {
+  color: #ff9696;
+}
+.light .spotify-dialog .unlink {
+  color: #ab2637;
+}
+.spotify-account code {
+  display: block;
+  user-select: text;
+  padding: 6px 0;
+  color: var(--fg);
+  font-size: 13px;
+}
+.spotify-account .primary svg {
+  width: 20px;
+  height: 20px;
+}
+.entry .spotify-source {
+  color: #1ed760;
+}
+.light .entry .spotify-source {
+  color: #10843a;
+}
+.spotify-status {
+  font-size: 13px;
+  color: var(--soft);
+  padding: 0 16px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.track-options {
+  margin-top: 12px;
+  max-height: 48vh;
+  overflow: auto;
+}
+.track-options label {
+  cursor: pointer;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.track-options small {
+  color: var(--soft);
+}
+.track-options label:hover {
+  background: var(--bg);
+}

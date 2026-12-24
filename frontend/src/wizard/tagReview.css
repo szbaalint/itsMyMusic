@@ -1,0 +1,135 @@
+.wizard.review-mode {
+  width: 97%;
+  height: calc(100% - 72px);
+  padding: 18px;
+}
+.tag-review {
+  flex: 1;
+  min-height: 110px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  user-select: text;
+}
+.tag-review table {
+  width: 100%;
+  font-size: 13px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.tag-review th,
+.tag-review td {
+  padding: 11px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  min-width: 105px;
+}
+.tag-review td:nth-child(3),
+.tag-review td:nth-child(7),
+.tag-review td:nth-child(5),
+.tag-review td:nth-child(8) {
+  min-width: 155px;
+}
+.tag-review th {
+  position: sticky;
+  background: var(--panel);
+  font-weight: 600;
+  z-index: 1;
+}
+.tag-review thead th {
+  top: 0;
+  white-space: nowrap;
+}
+.tag-review th:first-child {
+  left: 0;
+  min-width: 220px;
+  max-width: 280px;
+  border-right: 1px solid var(--line);
+}
+.tag-review thead th:first-child {
+  z-index: 2;
+}
+.tag-review small {
+  display: block;
+  color: var(--soft);
+  font-weight: 400;
+  font-size: 11px;
+  margin-top: 4px;
+}
+.tag-review .review-warning {
+  color: var(--cyan);
+}
+.tag-review p {
+  padding: 12px;
+}
+.tag-review td.editable {
+  cursor: text;
+}
+.tag-review td input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 80px;
+  padding: 5px;
+  border: 1px solid var(--cyan);
+  border-radius: 4px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+.tag-review .undo-tag {
+  float: right;
+  width: 23px;
+  min-height: 23px;
+  margin: -2px -5px 2px 4px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.tag-review .undo-tag svg {
+  width: 14px;
+  height: 14px;
+}
+.tag-review .undo-tag:hover:enabled {
+  color: var(--accent);
+}
+
+.tag-review tbody:nth-of-type(even) td {
+  background: color-mix(in srgb, var(--cyan) 9%, var(--bg));
+}
+.tag-review tbody:nth-of-type(even) th {
+  background: color-mix(in srgb, var(--cyan) 12%, var(--panel));
+}
+.tag-review tbody + tbody tr:first-child > * {
+  border-top: 2px solid color-mix(in srgb, var(--cyan) 40%, var(--line));
+}
+.tag-review tbody th span {
+  font-size: 14px;
+  font-weight: 650;
+}
+.tag-review tbody tr td.editable:hover {
+  background: var(--hover);
+}
+.collection-options,
+.collection-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.collection-options {
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-bottom: 12px;
+}
+.collection-options span {
+  color: var(--soft);
+  font-size: 13px;
+}
+.collection-options input[type="text"] {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--fg);
+}

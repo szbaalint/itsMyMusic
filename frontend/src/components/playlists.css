@@ -1,0 +1,119 @@
+.side-tabs,
+.playlist-controls,
+.playlist-editor {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+}
+.side-tabs {
+  border-bottom: 1px solid var(--line);
+}
+.side-tabs button {
+  font-size: 12px;
+  padding: 0 5px;
+  flex: auto;
+  white-space: normal;
+}
+.playlist-panel {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+.playlist-panel p,
+.playlist-picker p {
+  color: var(--soft);
+  font-size: 13px;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+.playlist-panel [role="alert"],
+.playlist-picker [role="alert"],
+.playlist-confirm button:last-child {
+  color: #eb7979;
+}
+.playlist-controls select,
+.playlist-editor input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  padding: 7px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.playlist-editor button {
+  padding: 0 4px;
+}
+.playlist-rows {
+  flex: 1;
+  overflow: auto;
+  padding: 0 7px;
+}
+.playlist-rows > button,
+.playlist-picker > button {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 38px;
+}
+.playlist-rows small {
+  margin-left: auto;
+  color: var(--soft);
+}
+.playlist-confirm {
+  background: var(--bg);
+  margin: 8px;
+  border-radius: 8px;
+}
+.playlist-picker .playlist-editor {
+  padding: 8px 0;
+}
+.playlist-missing {
+  padding: 6px 16px;
+  max-height: 120px;
+  overflow: auto;
+  color: var(--soft);
+  font-size: 13px;
+}
+.playlist-missing summary {
+  cursor: pointer;
+}
+.playlist-missing button {
+  max-width: 100%;
+}
+.tools {
+  flex-wrap: wrap;
+}
+.playlist-hint {
+  font-size: 12px;
+  color: var(--soft);
+  margin-right: auto;
+}
+.playlist-heading {
+  padding: 0 12px;
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+.entry.playlist-track {
+  cursor: grab;
+}
+.entry.playlist-track.moving {
+  opacity: 0.55;
+  cursor: grabbing;
+}
+.track-grip {
+  color: var(--soft);
+  width: 14px;
+}
+.track-insertion {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+  z-index: 1;
+}
