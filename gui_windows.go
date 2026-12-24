@@ -215,6 +215,21 @@ func (d *Desktop) ChooseAlbum(id, index, album int) (out *organizer.Plan, opErr 
 	return d.plan, nil
 }
 
+func (d *Desktop) ResolveConflicts(id int, decisions []organizer.ConflictDecision) (out *organizer.Plan, opErr error) {
+	defer applog.Operation("Ütközések feloldása")(&opErr)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.plan == nil || d.plan.ID != id {
+		return nil, fmt.Errorf("Az előnézet lejárt")
+	}
+	if err := d.plan.ResolveConflicts(decisions); err != nil {
+		return nil, err
+	}
+	d.sequence++
+	d.plan.ID = d.sequence
+	return d.plan, nil
+}
+
 func (d *Desktop) ReviewTags(ids []int) (out *organizer.TagBatch, opErr error) {
 	defer applog.Operation("Címkeelemzés")(&opErr)
 	d.mu.Lock()

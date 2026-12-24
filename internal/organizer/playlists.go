@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -228,25 +229,40 @@ func relinkPlaylists(moved map[string]string) error {
 		return err
 	}
 	changed := false
-	for i, list := range lists {
-		for _, paths := range list.TrackLinks {
-			for j, p := range paths {
-				if target, ok := moved[flagKey(p)]; ok {
-					paths[j] = target
+	// Multiple old paths can now refer to one retained file. Keep its
+	// first position in each list and only one explicit pairing.
+	for i := range lists {
+		list := &lists[i]
+		updated := false
+		relink := func(paths []string, seen map[string]bool) []string {
+			out := paths[:0]
+			for _, path := range paths {
+				if target, ok := moved[flagKey(path)]; ok {
+					updated = true
+					if seen[target] {
+						continue
+					}
+					seen[target] = true
+					path = target
 				}
+				out = append(out, path)
 			}
+			return out
 		}
-		for j, k := range list.Order {
-			if target, ok := moved[flagKey(k)]; ok {
-				lists[i].Order[j] = target
-			}
+		list.Tracks = relink(list.Tracks, map[string]bool{})
+		list.Order = relink(list.Order, map[string]bool{})
+		linked := map[string]bool{}
+		ids := make([]string, 0, len(list.TrackLinks))
+		for id := range list.TrackLinks {
+			ids = append(ids, id)
 		}
-		for j, path := range list.Tracks {
-			if target, ok := moved[flagKey(path)]; ok {
-				lists[i].Tracks[j] = target
-				lists[i].Modified = time.Now().UnixMilli()
-				changed = true
-			}
+		slices.Sort(ids)
+		for _, id := range ids {
+			list.TrackLinks[id] = relink(list.TrackLinks[id], linked)
+		}
+		if updated {
+			list.Modified = time.Now().UnixMilli()
+			changed = true
 		}
 	}
 	if !changed {

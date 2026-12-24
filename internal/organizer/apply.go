@@ -45,7 +45,7 @@ func checkDir(root, relative string, create bool) error {
 	return nil
 }
 
-func (item Proposal) validate(root string) error {
+func (item Proposal) validateSource(root string) error {
 	if err := checkParents(root, item.Source, false); err != nil {
 		return err
 	}
@@ -54,8 +54,15 @@ func (item Proposal) validate(root string) error {
 	if err != nil {
 		return err
 	}
-	if !os.SameFile(info, item.original) || info.Size() != item.original.Size() || !info.ModTime().Equal(item.original.ModTime()) || (readResident != nil && availability(source, nil) != local) {
+	if !(&node{info: info}).file() || !os.SameFile(info, item.original) || info.Size() != item.original.Size() || !info.ModTime().Equal(item.original.ModTime()) || (readResident != nil && availability(source, nil) != local) {
 		return fmt.Errorf("Megváltozott a forrásfájl: %s", item.Source)
+	}
+	return nil
+}
+
+func (item Proposal) validate(root string) error {
+	if err := item.validateSource(root); err != nil {
+		return err
 	}
 	if err := checkParents(root, item.Target, false); err != nil {
 		return err
@@ -76,10 +83,22 @@ type MoveResult struct {
 func (p *Plan) Apply() MoveResult { return p.apply(nil, nil) }
 
 func (p *Plan) apply(destinations map[string]bool, moved map[string]string) (result MoveResult) {
+	if len(p.Conflicts) > 0 {
+		result.Error = "Előbb dönts az ütköző fájlokról."
+		return
+	}
 	// Check the whole batch before making the first directory.
 	for _, item := range p.Items {
 		if item.Reason != "" {
 			continue
+		}
+		if item.digest != "" {
+			for _, file := range append([]Proposal{item}, item.extras...) {
+				if err := file.verify(p.root); err != nil {
+					result.Error = err.Error()
+					return
+				}
+			}
 		}
 		if err := item.validate(p.root); err != nil {
 			result.Error = item.Source + ": " + err.Error()
@@ -125,6 +144,34 @@ func (p *Plan) apply(destinations map[string]bool, moved map[string]string) (res
 			sources[folder] = true
 		}
 	}
+	// Only discard redundant sources after every move succeeded.
+	for _, item := range p.Items {
+		if len(item.extras) == 0 {
+			continue
+		}
+		kept := item
+		kept.Source = item.Target
+		for _, extra := range item.extras {
+			if err := kept.verify(p.root); err != nil {
+				result.Error = err.Error()
+				return
+			}
+			if err := extra.verify(p.root); err != nil {
+				result.Error = err.Error()
+				return
+			}
+			path := filepath.Join(p.root, extra.Source)
+			if err := os.Remove(path); err != nil {
+				result.Error = err.Error()
+				return
+			}
+			if moved != nil {
+				moved[flagKey(path)] = filepath.Join(p.root, item.Target)
+			}
+			sources[filepath.Dir(extra.Source)] = true
+		}
+	}
+
 	return
 }
 

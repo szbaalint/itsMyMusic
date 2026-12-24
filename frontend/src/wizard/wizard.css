@@ -146,3 +146,79 @@
 .wizard .secondary:hover:enabled {
   border-color: var(--soft);
 }
+
+.conflicts[open] {
+  display: flex;
+  flex-direction: column;
+  margin: auto;
+  width: min(720px, 94vw);
+  max-height: 92vh;
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--fg);
+}
+.conflicts::backdrop {
+  background: #050910aa;
+}
+.conflict-list {
+  overflow: auto;
+  min-height: 120px;
+}
+.conflicts fieldset {
+  min-width: 0;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.conflicts legend {
+  color: var(--accent);
+  padding: 0 6px;
+}
+.conflicts label,
+.version-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+}
+.conflicts label {
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+}
+.conflicts small {
+  color: var(--soft);
+}
+.conflicts input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  padding: 7px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+}
+.removals,
+.discard-warning {
+  margin: 8px 0;
+  font-size: 13px;
+}
+.removals {
+  max-height: 110px;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.removals summary {
+  cursor: pointer;
+}
+
+.version-row button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--accent);
+}
+.version-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

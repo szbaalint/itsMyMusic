@@ -1,6 +1,5 @@
 """Generate GitHub release notes from the Hungarian changelog."""
 import json
-import os
 import re
 import subprocess
 import sys
@@ -16,17 +15,18 @@ def read_sections():
     parts = re.split(r"^## (.+)$", Path("changelog.md").read_text(encoding="utf-8"), flags=re.M)
     sections = {}
     for heading, body in zip(parts[1::2], parts[2::2]):
+        if not re.fullmatch(VERSION, heading):
+            raise ValueError(f"A címsor csak verziószám lehet: {heading}")
         if heading in sections or not body.strip():
             raise ValueError(f"Ismétlődő vagy üres szakasz: {heading}")
         sections[heading] = body.strip()
     return sections
 
 
-def notes(sections, version, revision, footer):
-    key = f"{version} ({revision})"
-    body = sections.get(key) or sections.get(version)
+def notes(sections, version, footer):
+    body = sections.get(version)
     if not body:
-        raise ValueError(f"Hiányzó változásnapló: {key}")
+        raise ValueError(f"Hiányzó változásnapló: {version}")
     return f"{body}\n\n---\n\n{footer}"
 
 
@@ -37,13 +37,21 @@ def backfill(sections):
     for page in json.loads(pages):
         for release in page:
             tag = release["tag_name"]
-            match = re.fullmatch(rf"v({VERSION})-([a-f0-9]{{12}})", tag)
-            footer = (release["body"] or "").strip()
+            match = re.fullmatch(rf"v({VERSION})-[a-f0-9]{{12}}", tag)
+            current = (release["body"] or "").replace("\r\n", "\n").strip()
             if not match or release["draft"] or release["prerelease"]:
                 continue
-            if footer not in (ZIP + RUNTIME, SETUP + RUNTIME):
+            version = match[1]
+            previous, _, footer = current.rpartition("\n\n---\n\n")
+            if version not in sections or footer not in (ZIP + RUNTIME, SETUP + RUNTIME):
                 continue
-            body = notes(sections, *match.groups(), footer)
+            # Leave custom descriptions alone. Older generated notes contain
+            # only some of the bullets from the combined version section.
+            if previous and not set(previous.splitlines()) <= set(sections[version].splitlines()):
+                continue
+            body = notes(sections, version, footer)
+            if current == body:
+                continue
             subprocess.run(["gh", "release", "edit", tag, "--notes-file", "-"],
                            input=body, encoding="utf-8", check=True)
 
@@ -54,5 +62,4 @@ if __name__ == "__main__":
         backfill(sections)
     else:
         version = Path("manifest.MF").read_text().strip().removeprefix("version=")
-        revision = os.environ.get("REVISION", "")[:12]
-        print(notes(sections, version, revision, SETUP + RUNTIME))
+        print(notes(sections, version, SETUP + RUNTIME))

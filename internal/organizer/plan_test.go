@@ -103,7 +103,7 @@ func TestConflictingTargets(t *testing.T) {
 	sampleTrack(t, filepath.Join(dir, "a.mp3"))
 	sampleTrack(t, filepath.Join(dir, "b.mp3"))
 	p := previewRoot(t, dir)
-	if p.Count != 0 || len(p.Items) != 2 || !strings.Contains(p.Items[0].Reason, "azonos") || p.Items[1].Reason == "" {
+	if p.Count != 1 || len(p.Items) != 1 || len(p.Conflicts) != 0 || len(p.Removed) != 1 {
 		t.Fatal(p)
 	}
 }
@@ -238,7 +238,7 @@ func TestUngroupedLayout(t *testing.T) {
 	if err != nil || p.GroupByArtist || p.Items[0].Target != filepath.Join("[ABC] Album (2023)", file) {
 		t.Fatal(p, err)
 	}
-	if err = p.Retarget(true, "Mix", true, true); err != nil || p.Items[0].Target != filepath.Join("Mix", "Artist", "[ABC] Album (2023)", file) {
+	if err = p.Retarget(true, "Mix", true, true); err != nil || p.Items[0].Target != filepath.Join("Mix", "VA", "[ABC] Album (2023)", file) {
 		t.Fatal(p, err)
 	}
 	if err = p.Retarget(false, "", true, false); err != nil || p.Items[0].Target != filepath.Join("Artist", file) {

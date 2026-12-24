@@ -83,7 +83,7 @@ Az oszlopfejléc visszavonó gombja a teljes kijelölésben visszaállítja az a
 
 A **Mappák újrarendezése** lépésben a **Gyűjtőmappa** és a főmappa nevének módosításakor automatikusan frissül az előnézet. A beállítás a korábban mentett címkéket nem módosítja. Gyűjtőmódban alapértelmezés szerint a szám előadója alapján rendez, akkor is, ha már van albumcímke. Üres főmappával például `Előadó\Előadó - Cím.mp3`, a **Kislemezek** főmappával `Kislemezek\Előadó\Előadó - Cím.mp3` lesz a cél a katalógus gyökeréhez képest. A főmappa egyetlen mappanév lehet. Az új mappákat a program csak az áthelyezés elfogadásakor hozza létre.
 
-A **Csoportosítás előadó szerint** és a **Csoportosítás album szerint** egymástól függetlenül kapcsolható. Normál rendezésnél mindkettő aktív, gyűjtőmódban az album szerinti rendezés alapból ki van kapcsolva. A kézi albumbeállítás módváltáskor megmarad. Ha az album szerinti csoportosítás aktív, az albumcím nélküli számok az `Unknown Album` mappába kerülnek. A mappanév nem kerül be az albumcímkébe. Mindkét csoportosítást kikapcsolva a fájlok a választott főmappába vagy a katalógus gyökerébe kerülnek.
+A **Csoportosítás előadó szerint** és a **Csoportosítás album szerint** egymástól függetlenül kapcsolható. Normál rendezésnél mindkettő aktív, gyűjtőmódban az album szerinti rendezés alapból ki van kapcsolva. A kézi albumbeállítás módváltáskor megmarad. Ha mindkét csoportosítás aktív és van albumcím, gyűjtőmappával és anélkül is az album előadója határozza meg az előadómappát. Ha ez a címke hiányzik, a program a szám előadóját használja. A fájlnévben a szám teljes előadóneve marad. Ha az album szerinti csoportosítás aktív, az albumcím nélküli számok az `Unknown Album` mappába kerülnek. A mappanév nem kerül be az albumcímkébe. Mindkét csoportosítást kikapcsolva a fájlok a választott főmappába vagy a katalógus gyökerébe kerülnek.
 
 Ha a hangnem Camelot-kódra váltható és van érvényes BPM, a fájlnév mindkettővel kiegészül, például `[10A] [135BPM] 02. Előadó - Cím.flac`. Ha valamelyik hiányzik, a fájlnév előtag nélkül készül.
 
@@ -111,7 +111,15 @@ A cél a megnyitott gyűjtemény gyökeréhez viszonyított `Albumelőadó\[Kata
 
 A nem támogatott fájlokat (például borítót, PDF-et vagy szövegfájlt) a program az eredeti nevükön helyezi át a forrásmappából az azonosított célmappába. Ha több cél is szóba jön, az előnézetben forrásmappánként kiválaszthatod a kísérőfájlok célmappáját. Egyértelmű vagy kiválasztott cél hiányában a kísérőfájlok a helyükön maradnak.
 
-Az előadó vagy számcím nélküli zenék, az ütköző, továbbra is csak felhőben lévő és ismeretlen elérhetőségű fájlok a helyükön maradnak. A címkék és a fájlok tartalma nem változik. A program nem ír felül meglévő fájlt. Az áthelyezések után törli a kiürült forrásmappákat, ha azokból ténylegesen mozgatott fájlt. A gyűjtemény gyökere, valamint a rejtett fájlt vagy almappát tartalmazó könyvtárak megmaradnak. Elfogadáskor a teljes tervet újra ellenőrzi. Ha mozgatás közben hiba történik, a művelet leáll, a már áthelyezett fájlok az új helyükön maradnak. A program jelzi a darabszámot és a hibát, majd újraolvassa a gyűjteményt. Sikeres áthelyezés után az első új albummappa nyílik meg. Ha minden célmappa létezett már, az első áthelyezett fájl mappája nyílik meg.
+Ha több kijelölt fájlnak ugyanaz lenne a célmappája és a fájlneve, a program összehasonlítja a méretüket és a teljes fájl SHA-256 ellenőrzőösszegét. Az azonos példányokból csak egy kerül a célfába. Eltérő tartalom esetén külön ablakban dönthetsz. A **Belehallgatás** gombbal összehasonlíthatod a lejátszó által támogatott változatokat.
+
+- Ha csak egy változatot tartasz meg, a többi forrásfájl végleg törlődik az összes sikeres áthelyezés után. Ugyanez történik a felesleges azonos példányokkal.
+- Ha mindegyiket megtartod, külön fájlneveket adhatsz meg az eredeti kiterjesztéssel.
+- A **Művelet megszakítása** bezárja a varázslót mozgatás és törlés nélkül. Az előző lépésben már mentett címkék megmaradnak.
+
+A **Tovább az előnézethez** gomb után ellenőrizheted az új neveket és a törlendő forrásokat. A célmappa vagy a csoportosítás módosításakor a program újra megvizsgálja az ütközéseket.
+
+Az előadó vagy számcím nélküli zenék, a már foglalt célútvonalú, továbbra is csak felhőben lévő és ismeretlen elérhetőségű fájlok a helyükön maradnak. A címkék és a fájlok tartalma nem változik. A program nem ír felül meglévő fájlt. Az áthelyezések után törli a kiürült forrásmappákat, ha azokból ténylegesen mozgatott fájlt. A gyűjtemény gyökere, valamint a rejtett fájlt vagy almappát tartalmazó könyvtárak megmaradnak. Elfogadáskor a teljes tervet újra ellenőrzi. Ha mozgatás közben hiba történik, a művelet leáll, a már áthelyezett fájlok az új helyükön maradnak. A program jelzi a darabszámot és a hibát, majd újraolvassa a gyűjteményt. Sikeres áthelyezés után az első új albummappa nyílik meg. Ha minden célmappa létezett már, az első áthelyezett fájl mappája nyílik meg.
 
 ### Böngészés és részletek
 
@@ -141,4 +149,4 @@ go build -buildvcs=false -tags "desktop,production" -trimpath -ldflags="-s -w -H
 
 A verziót a gyökérben lévő [manifest.MF](manifest.MF) adja meg `version=0.1.1` formában. A verzió emeléséhez ezt a fájlt módosítsd. A fordító az EXE-be beágyazza a verziót, amelyet az ablak címsorában ellenőrizhetsz.
 
-A GitHub Actions a `main` ágra küldött commitokhoz külön kiadásokat készít. Az első feltöltéskor az ág aktuális állapotát fordítja le. Később több commit együttes feltöltésekor a főág első szülő szerinti történetét követi, így egy merge egy kiadást eredményez. A címke a verziót és a commit rövid azonosítóját tartalmazza. A hordozható változat neve minden kiadásban `itsMyMusic-portable.exe`. A telepítő neve például `itsMyMusic-0.1.1-Setup.exe`.
+A GitHub Actions a `main` ágra küldött commitokhoz külön kiadásokat készít. Az első feltöltéskor az ág aktuális állapotát fordítja le. Később több commit együttes feltöltésekor a főág első szülő szerinti történetét követi, így egy merge egy kiadást eredményez. A címke a verziót és a commit rövid azonosítóját tartalmazza. Az azonos verziószámú kiadások közös változáslistáját a [változásnapló](changelog.md) megfelelő szakasza adja. A hordozható változat neve minden kiadásban `itsMyMusic-portable.exe`. A telepítő neve például `itsMyMusic-0.1.1-Setup.exe`.

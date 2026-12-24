@@ -15,6 +15,9 @@ import (
 type Proposal struct {
 	Source, Target, Reason string
 	Companion              bool
+	FileID                 int
+	digest                 string
+	extras                 []Proposal
 	original               os.FileInfo
 	tags                   *metadata.Tags
 }
@@ -26,6 +29,9 @@ type Plan struct {
 	Choices       []AlbumChoice
 	ID            int
 	Items         []Proposal
+	Conflicts     []Conflict
+	Removed       []string
+	originals     []Proposal
 	Count         int
 	root          string
 }
@@ -138,7 +144,7 @@ func (c *Catalog) PlanLayout(ids []int, collection bool, mainFolder string, grou
 		if err != nil || !filepath.IsLocal(rel) {
 			return nil, fmt.Errorf("Érvénytelen forrásútvonal")
 		}
-		item := Proposal{Source: rel}
+		item := Proposal{Source: rel, FileID: e.ID}
 		switch {
 		case e.Problem != "":
 			item.Reason = e.Problem
@@ -161,6 +167,9 @@ func (p *Plan) Retarget(collection bool, mainFolder string, groupByArtist, group
 	}
 	p.Collection, p.MainFolder, p.GroupByArtist = collection, mainFolder, groupByArtist
 	p.GroupByAlbum = groupByAlbum
+	if p.originals != nil {
+		p.Items = p.originals
+	}
 	p.Choices = nil
 	albums := map[string]map[string]bool{}
 	for i := range p.Items {
@@ -197,6 +206,7 @@ func (p *Plan) Retarget(collection bool, mainFolder string, groupByArtist, group
 		}
 		p.Choices = append(p.Choices, choice)
 	}
+	p.originals = p.Items
 	p.resolve()
 	return nil
 }
@@ -215,20 +225,18 @@ func (p *Plan) ChooseAlbum(index, album int) error {
 	return nil
 }
 
-const collision = "Több fájl azonos célútvonallal"
-
 func (p *Plan) resolve() {
+	p.Items = []Proposal{}
+	p.Conflicts = nil
+	p.Removed = nil
 	p.Count = 0
 	choices := map[string]AlbumChoice{}
 	for _, c := range p.Choices {
 		choices[c.Folder] = c
 	}
-	targets := map[string]int{}
-	for i := range p.Items {
-		item := &p.Items[i]
-		if item.Reason == collision {
-			item.Reason = ""
-		}
+	groups := map[string][]Proposal{}
+	var keys []string
+	for _, item := range p.originals {
 		if item.Companion && item.original != nil {
 			choice := choices[filepath.Dir(item.Source)]
 			item.Target = ""
@@ -243,20 +251,22 @@ func (p *Plan) resolve() {
 			}
 		}
 		if item.Reason != "" {
+			p.Items = append(p.Items, item)
 			continue
 		}
 		key := strings.ToUpper(item.Target)
-		if prev, exists := targets[key]; exists {
-			item.Reason = collision
-			p.Items[prev].Reason = collision
-		} else {
-			targets[key] = i
+		if len(groups[key]) == 0 {
+			keys = append(keys, key)
 		}
+		groups[key] = append(groups[key], item)
 	}
-	for _, item := range p.Items {
-		if item.Reason == "" {
-			p.Count++
+	for _, key := range keys {
+		group := groups[key]
+		if len(group) == 1 {
+			p.add(group[0])
+			continue
 		}
+		p.compare(group)
 	}
 }
 
@@ -293,11 +303,7 @@ func (item *Proposal) analyze(root, path string) {
 }
 
 func (item *Proposal) setTarget(p *Plan) {
-	tags := *item.tags
-	if p.Collection {
-		tags.AlbumArtist = ""
-	}
-	item.Target, item.Reason = groupedTarget(tags, filepath.Ext(item.Source), p.GroupByArtist, p.GroupByAlbum)
+	item.Target, item.Reason = groupedTarget(*item.tags, filepath.Ext(item.Source), p.GroupByArtist, p.GroupByAlbum)
 	if item.Reason != "" {
 		return
 	}

@@ -167,3 +167,43 @@ func TestAlbumlessTrackAndCompanion(t *testing.T) {
 		}
 	}
 }
+
+func TestCollectionKeepsAlbumTogether(t *testing.T) {
+	root := t.TempDir()
+	sampleTrack(t, filepath.Join(root, "01.mp3"))
+	sampleTrack(t, filepath.Join(root, "02.mp3"))
+	if err := os.WriteFile(filepath.Join(root, "Cover.jpg"), []byte("cover"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	p := previewRoot(t, root)
+	for i := range p.originals {
+		item := &p.originals[i]
+		if item.Companion {
+			continue
+		}
+		tags := item.tags
+		tags.AlbumArtist, tags.Album, tags.Year, tags.CatalogNumber = "Gorovich", "Vortex", "2019", ""
+		if item.Source == "01.mp3" {
+			tags.Artist, tags.Title, tags.TrackNumber = "Gorovich feat Yael Cibulski", "Venus", 1
+		} else {
+			tags.Artist, tags.Title, tags.TrackNumber = "Gorovich", "Lucid Dream", 2
+		}
+	}
+	for _, folder := range []string{"", "trance"} {
+		if err := p.Retarget(folder != "", folder, true, true); err != nil {
+			t.Fatal(err)
+		}
+		dir := filepath.Join(folder, "Gorovich", "Vortex (2019)")
+		if len(p.Choices) != 1 || p.Choices[0].Selected != dir || p.Count != 3 {
+			t.Fatalf("expected one album including cover in %s, got %+v", dir, p.Choices)
+		}
+		for _, item := range p.Items {
+			if filepath.Dir(item.Target) != dir {
+				t.Fatal(item.Target)
+			}
+			if item.Source == "01.mp3" && filepath.Base(item.Target) != "01. Gorovich feat Yael Cibulski - Venus.mp3" {
+				t.Fatal(item.Target)
+			}
+		}
+	}
+}

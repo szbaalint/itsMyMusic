@@ -462,12 +462,12 @@ export function App() {
       .StopPlayback()
       .catch((e) => setNotice(String(e)));
   }
-  async function playTrack(row) {
+  async function playTrack(row, audition = false) {
     const entry = playable(row);
     if (!entry) return inspect(row);
     const key = ++playbackRequest.current;
-    setSide(true);
-    setTrack({ entry: row, key });
+    if (!audition) setSide(true);
+    setTrack({ entry: row, audition, key });
     try {
       const info = await api().PlayTrack(entry.ID, trackPath(entry));
       if (key !== playbackRequest.current) return;
@@ -476,10 +476,10 @@ export function App() {
       if (info.Title) entry.Title = info.Title;
       setAvailability(lib.rows, entry, info.Availability);
       setRevision((r) => r + 1);
-      setTrack({ entry: row, key, info });
+      setTrack({ entry: row, audition, key, info });
     } catch (error) {
       if (key === playbackRequest.current)
-        setTrack({ entry: row, key, error: String(error) });
+        setTrack({ entry: row, audition, key, error: String(error) });
     }
   }
   async function inspect(entry) {
@@ -886,7 +886,7 @@ export function App() {
                   </div>
                 </>
               )}
-              {track && (
+              {track && !track.audition && (
                 <Player key={track.key} track={track} close={closePlayer} />
               )}
               <div className="disk">
@@ -961,6 +961,9 @@ export function App() {
                 <Wizard
                   key={wizardOpen.key}
                   initialFolders={wizardOpen.folders}
+                  audition={track?.audition ? track : null}
+                  listen={(row) => playTrack(row, true)}
+                  closePlayer={closePlayer}
                   lib={lib}
                   active={wizard}
                   inspect={inspect}

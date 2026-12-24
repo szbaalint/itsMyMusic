@@ -27,6 +27,16 @@ export function ProposalTree({ plan, root, choose }) {
         Áthelyezhető: {count(plan.Count)} · Változatlan: {count(skipped.length)}
         <br />A fájlok csak elfogadáskor kerülnek az új helyükre.
       </p>
+      {!!plan.Removed?.length && (
+        <details className="removals">
+          <summary>
+            Áthelyezés után törlendő források ({count(plan.Removed.length)})
+          </summary>
+          {plan.Removed.map((path) => (
+            <div key={path}>{path}</div>
+          ))}
+        </details>
+      )}
       <div className="tree overview proposal">
         <div className="plan-root">{root}</div>
         {plan.Choices?.map(

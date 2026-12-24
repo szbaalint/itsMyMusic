@@ -1,3 +1,4 @@
+import { ConflictDialog } from "./ConflictDialog.jsx";
 import { setAvailability } from "../lib/catalog.js";
 import { X } from "lucide-react";
 import { IconButton } from "../components/Brand.jsx";
@@ -12,6 +13,9 @@ import { TagReview, hasChanges } from "./TagReview.jsx";
 export function Wizard({
   lib,
   initialFolders,
+  audition,
+  listen,
+  closePlayer,
   active,
   onFinish,
   inspect,
@@ -242,6 +246,13 @@ export function Wizard({
       setPlan(await desktop.ChooseAlbum(plan.ID, index, value)),
     );
   }
+  function resolve(decisions) {
+    run("Ütközések ellenőrzése…", async () => {
+      const next = await desktop.ResolveConflicts(plan.ID, decisions);
+      if (audition) closePlayer();
+      setPlan(next);
+    });
+  }
   function back() {
     run("Visszalépés…", async () => {
       if (step === 3) {
@@ -256,6 +267,7 @@ export function Wizard({
     });
   }
   function reject() {
+    if (audition) closePlayer();
     run("Előnézet bezárása…", async () => {
       if (review) await desktop.DiscardReview(review.ID);
       if (plan) await desktop.RejectFolders(plan.ID);
@@ -435,7 +447,25 @@ export function Wizard({
           )}
         </>
       ) : null}
-      {error && <p role="alert">{error}</p>}
+      {plan?.Conflicts?.length && !outdated && !refreshing ? (
+        <ConflictDialog
+          key={plan.ID}
+          {...{
+            lib,
+            audition,
+            listen,
+            closePlayer,
+            pending,
+            error,
+            resolve,
+            reject,
+          }}
+          conflicts={plan.Conflicts}
+          saved={saved?.Saved}
+        />
+      ) : (
+        error && <p role="alert">{error}</p>
+      )}
       <div className="wizard-actions">
         {cloudFiles ? (
           <>
@@ -482,7 +512,13 @@ export function Wizard({
             {plan ? (
               <button
                 className="primary"
-                disabled={pending || refreshing || outdated || !plan.Count}
+                disabled={
+                  pending ||
+                  refreshing ||
+                  outdated ||
+                  !!plan.Conflicts?.length ||
+                  !plan.Count
+                }
                 onClick={accept}
               >
                 Elfogadás és áthelyezés{" "}
