@@ -78,7 +78,7 @@ func ScanCatalog(path string) (*Catalog, error) {
 			}
 			e.Size = n.info.Size()
 			e.Ext = strings.TrimPrefix(filepath.Ext(n.name), ".")
-			e.Audio = e.Problem == "" && (metadata.Supports(n.name) || strings.EqualFold(e.Ext, "wav"))
+			e.Audio = e.Problem == "" && metadata.Supports(n.name)
 		} else if !e.Dir {
 			e.Problem = "Kihagyott hivatkozás vagy speciális fájl"
 		}

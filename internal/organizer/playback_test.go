@@ -27,8 +27,7 @@ func TestPlaybackRanges(t *testing.T) {
 					t.Fatal(err)
 				}
 			case ".wav":
-				data := append([]byte("RIFF\x00\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x40\x1f\x00\x00\x80\x3e\x00\x00\x02\x00\x10\x00data\x00\x01\x00\x00"), make([]byte, 256)...)
-				binary.LittleEndian.PutUint32(data[4:], uint32(len(data)-8))
+				data := waveFixture(make([]byte, 256))
 				if err := os.WriteFile(path, data, 0600); err != nil {
 					t.Fatal(err)
 				}
@@ -62,6 +61,9 @@ func TestPlaybackRanges(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer p.Close()
+			if ext == ".wav" {
+				data = waveFixture(make([]byte, 256))
+			}
 			if p.Info.Cover != "data:image/png;base64,"+cover {
 				t.Fatal("missing cover")
 			}
@@ -89,4 +91,11 @@ func TestPlaybackRanges(t *testing.T) {
 			}
 		})
 	}
+}
+
+func waveFixture(samples []byte) []byte {
+	data := append([]byte("RIFF\x00\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x40\x1f\x00\x00\x80\x3e\x00\x00\x02\x00\x10\x00data\x00\x00\x00\x00"), samples...)
+	binary.LittleEndian.PutUint32(data[4:], uint32(len(data)-8))
+	binary.LittleEndian.PutUint32(data[40:], uint32(len(samples)))
+	return data
 }

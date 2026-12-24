@@ -1,5 +1,10 @@
 # Változásnapló
 
+## 0.3.1
+
+- A WAV-fájlok címkéi is elemezhetők, javíthatók és menthetők. Az adatlapon a mintavétel, a csatornaszám és a bitmélység is látszik.
+- A zajos WAV-lejátszás megelőzéséhez a lejátszó a tömörítetlen hangot 16 bites PCM formátumban továbbítja.
+
 ## 0.3.0
 
 - A Mappák nézetben gépelés közben szűrhetsz nevekre és zenei címkékre. Több szót is megadhatsz, tetszőleges sorrendben.

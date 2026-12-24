@@ -22,6 +22,8 @@ type PlaybackInfo struct {
 type Playback struct {
 	Info        PlaybackInfo
 	file        *os.File
+	content     io.ReaderAt
+	size        int64
 	stat        os.FileInfo
 	mime, route string
 	server      *http.Server
@@ -66,9 +68,18 @@ func (c *Catalog) PreparePlayback(id int, expected string) (*Playback, error) {
 		f.Close()
 		return nil, err
 	}
+	var content io.ReaderAt = f
+	size := stat.Size()
+	if mime == "audio/wav" {
+		content, size, err = newWavePreview(f)
+		if err != nil {
+			f.Close()
+			return nil, err
+		}
+	}
 	report := metadata.Inspect(f, path)
 	return &Playback{
-		file: f, stat: stat, mime: mime, route: "/" + hex.EncodeToString(token[:]),
+		file: f, content: content, size: size, stat: stat, mime: mime, route: "/" + hex.EncodeToString(token[:]),
 		Info: PlaybackInfo{
 			Artist: report.Tags.Artist, Title: report.Tags.Title,
 			Cover: report.Cover, Availability: availability(path, nil),
@@ -97,7 +108,7 @@ func (p *Playback) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", p.mime)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	http.ServeContent(w, r, "", p.stat.ModTime(), io.NewSectionReader(p.file, 0, p.stat.Size()))
+	http.ServeContent(w, r, "", p.stat.ModTime(), io.NewSectionReader(p.content, 0, p.size))
 }
 
 func (p *Playback) Close() {

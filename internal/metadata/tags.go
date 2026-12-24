@@ -29,7 +29,7 @@ func cleanTag(s string) string {
 
 func Supports(path string) bool {
 	switch strings.ToLower(filepath.Ext(path)) {
-	case ".mp3", ".mp2", ".aac", ".flac", ".ogg", ".m4a", ".mp4", ".dsf":
+	case ".wav", ".mp3", ".mp2", ".aac", ".flac", ".ogg", ".m4a", ".mp4", ".dsf":
 		return true
 	default:
 		return false
@@ -63,6 +63,9 @@ func Read(path string) (result Tags, err error) {
 }
 
 func ReadFile(f *os.File, path string) (result Tags, err error) {
+	if strings.EqualFold(filepath.Ext(path), ".wav") {
+		return readWAV(f, path, nil)
+	}
 	return readFile(f, path, nil)
 }
 

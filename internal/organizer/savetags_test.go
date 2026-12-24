@@ -11,7 +11,7 @@ import (
 )
 
 func TestSaveReviewedTags(t *testing.T) {
-	for _, ext := range []string{".mp3", ".flac"} {
+	for _, ext := range []string{".mp3", ".flac", ".WAV"} {
 		t.Run(ext, func(t *testing.T) {
 			root := t.TempDir()
 			dir := filepath.Join(root, "(2009) Super8 & Tab - Irufushi (Anjunabeats [ANJ139D])")
@@ -23,6 +23,9 @@ func TestSaveReviewedTags(t *testing.T) {
 			copy(frame, "\xff\xfb\x90\x00")
 			audio := bytes.Repeat(frame, 12)
 			data := audio
+			if ext == ".WAV" {
+				data = waveFixture(audio)
+			}
 			if ext == ".flac" {
 				data = append([]byte("fLaC\x80\x00\x00\x22"), make([]byte, 34)...)
 				data = append(data, audio...)

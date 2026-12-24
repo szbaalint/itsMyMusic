@@ -23,7 +23,9 @@ func Inspect(f *os.File, path string) Report {
 	r := Report{Fields: map[string]string{}, Headers: map[string]string{}, Raw: map[string]string{}}
 	if strings.EqualFold(filepath.Ext(path), ".wav") {
 		r.Fields["Fájltípus"] = "WAV"
-		if err := Supplement(path, &r.Tags); err != nil {
+		var err error
+		r.Tags, err = readWAV(f, path, &r)
+		if err != nil {
 			r.Warning = "A WAV-címkék nem olvashatók."
 		}
 		if image, err := taglib.ReadImage(path); err == nil {

@@ -21,6 +21,11 @@ func Supplement(path string, t *Tags) error {
 	if err != nil {
 		return err
 	}
+	applyProperties(raw, t)
+	return nil
+}
+
+func applyProperties(raw map[string][]string, t *Tags) {
 	first := func(key string) string {
 		for _, v := range raw[key] {
 			if value := cleanTag(v); value != "" {
@@ -41,7 +46,6 @@ func Supplement(path string, t *Tags) error {
 	if date := first(taglib.Date); len(t.Year) != 4 && len(date) >= 4 && yearToken.MatchString(date[:4]) {
 		t.Year = date[:4]
 	}
-	return nil
 }
 
 // Edit updates the pending changes only. Restoring the original cancels a proposal.

@@ -175,7 +175,7 @@ func Suggest(tags Tags, filename, folder, parent string) map[string]Suggestion {
 	if prefix != nil {
 		stem = strings.TrimSpace(stem[len(prefix[0]):])
 	}
-	if ext == ".mp3" || ext == ".flac" {
+	if ext == ".mp3" || ext == ".flac" || ext == ".wav" {
 		var key string
 		if prefix != nil {
 			key = camelotCode(prefix[1] + prefix[2])
