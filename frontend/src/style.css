@@ -274,7 +274,41 @@ section {
   border-radius: 6px;
   background: var(--line);
 }
+.folder-header {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.folder-filter {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: 12px;
+  padding: 7px 10px;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--soft);
+}
+.folder-filter:hover {
+  background: var(--hover);
+}
+.folder-filter.active {
+  background: var(--active);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.folder-filter span {
+  padding-left: 7px;
+  border-left: 1px solid currentColor;
+  font-variant-numeric: tabular-nums;
+}
 .crumbs {
+  flex: 1;
+  min-width: 0;
   height: 51px;
   overflow: auto;
   gap: 4px;

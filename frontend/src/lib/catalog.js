@@ -161,3 +161,18 @@ export function spotifySearchQuery({ Artist, Title }) {
 export function cleanName(value) {
   return value.replace(/[\x00-\x1f<>:"/\\|?*]/g, "");
 }
+
+export function visibleEntries(entries, hideOptimized) {
+  return hideOptimized
+    ? entries.filter((entry) => !entry.Dir || !entry.Optimized)
+    : entries;
+}
+
+// Keep the collection root accessible even if it is marked as optimized.
+export function visibleFolder(rows, id) {
+  let visible = id;
+  for (let entry = rows[id]; entry.ID !== 0; entry = rows[entry.Parent]) {
+    if (entry.Optimized) visible = entry.Parent;
+  }
+  return visible;
+}

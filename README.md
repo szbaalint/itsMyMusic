@@ -9,6 +9,8 @@ A [kiadások közül](https://github.com/szbaalint/itsMyMusic/releases) kétfél
 - **Telepítő** – Indítsd el az `itsMyMusic-<verzió>-Setup.exe` fájlt, és engedélyezd a rendszergazdai hozzáférést. A Start menü parancsikonja alapból be van jelölve, és minden felhasználónál a grafikus programot indítja. Ha nincs rá szükséged, vedd ki a pipát. A következő oldalon módosíthatod a célmappát (alapból `C:\Program Files\itsMyMusic`). A telepítő létrehozza a mappát. Az alkalmazást a Windows Gépházban a telepített alkalmazások közül távolíthatod el.
 - **Hordozható változat** – Töltsd le az `itsMyMusic-portable.exe` fájlt, és indítsd el telepítés nélkül.
 
+**Ha a 0.2.1 frissítésgombja a GitHubot nyitja meg**, a korábbi 0.2.1-es kiadást használod. A javított kiadás is 0.2.1-es verziószámot kapott, ezért a program nem ajánlja fel frissítésként. Zárd be a programot, majd egyszer kézzel telepítsd a 0.2.2-es vagy újabb verziót. Ha a hordozható változatot használod, cseréld le a korábbi EXE-t. A következő frissítésnél a gomb már közvetlenül letölti a telepítőt.
+
 ## Grafikus kiadás
 
 Az **itsMyMusic.exe** a Windows x64 grafikus változat. Az EXE tartalmazza a React felületet, és a Microsoft Edge WebView2 Runtime környezetet használja. Ha ez hiányzik, a [Microsoft oldaláról](https://developer.microsoft.com/microsoft-edge/webview2/) telepíthető. A futtatáshoz Go, Node.js és külön szerver nem szükséges.
@@ -62,6 +64,8 @@ A program induláskor az EXE mellett létrehozza a `logs` mappát, ha a könyvt�
 ### Optimalizáció
 
 A mappalistában és a bal oldali fában az üres kör jelzi a még nem optimalizált mappát. A körre kattintva zöld pipát tehetsz a mappához, a pipára kattintva törölheted a jelölést. A jelölés önmagában nem indít rendezést. Áthelyezéskor a célmappa és a gyűjteményen belüli hozzá tartozó legfelső mappa (általában az előadó) is pipát kap. A jelölések az adott számítógépen, felhasználónként, útvonal alapján maradnak meg a Home mappa `optimized-folders.json` fájljában.
+
+A **Mappák** fejlécében az **Optimalizált mappák szűrése** jelölőnégyzettel elrejtheted a pipás mappákat a táblázatban és a bal oldali fában. A kiemelt szűrő az aktuális mappában elrejtett közvetlen almappák számát mutatja. Ha az éppen megnyitott mappa is rejtetté válik, a legközelebbi látható szülőmappa jelenik meg. A keresés és a lejátszási listák továbbra is az egész gyűjteményt használják.
 
 A jobb szélen lévő **Optimalizáció** gombbal indíthatod a varázslót. A jobb felső × bármelyik lépésben bezárja és elveti az előnézetet.
 

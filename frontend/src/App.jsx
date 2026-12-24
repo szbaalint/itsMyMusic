@@ -13,6 +13,7 @@ import {
   ArrowUpCircle,
   FolderOpen,
   FolderTree,
+  Filter,
   Search,
   ChevronRight,
   ArrowUp,
@@ -38,6 +39,8 @@ import {
   applyLocalDetails,
   setAvailability,
   folderView,
+  visibleEntries,
+  visibleFolder,
   selectRows,
   searchEntries,
   spotifySearchQuery,
@@ -86,7 +89,8 @@ export function App() {
     [side, setSide] = useState(true),
     [menu, setMenu] = useState(""),
     [expanded, setExpanded] = useState(new Set([0]));
-  const [folder, setFolder] = useState(0),
+  const [requestedFolder, setFolder] = useState(0),
+    [hideOptimized, setHideOptimized] = useState(false),
     [profile, setProfile] = useState(null),
     [tab, setTab] = useState("folders"),
     [wizardOpen, setWizardOpen] = useState(null),
@@ -114,12 +118,15 @@ export function App() {
   useEffect(() => {
     let active = true;
     setUpdateVersion("");
-    api().CheckForUpdates()
+    api()
+      .CheckForUpdates()
       .then((version) => {
         if (active) setUpdateVersion(version);
       })
       .catch((error) => console.warn("Frissítés ellenőrzése", error));
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [updateRevision]);
   const [panel, setPanel] = useState("library");
   const [lists, setLists] = useState([]);
@@ -228,6 +235,14 @@ export function App() {
   const details = tab === "details";
   const wizard = tab === "wizard";
   const results = tab === "results";
+  const filtering = hideOptimized && tab === "folders";
+  const folder =
+    filtering && lib
+      ? visibleFolder(lib.rows, requestedFolder)
+      : requestedFolder;
+  useEffect(() => {
+    if (folder !== requestedFolder) setFolder(folder);
+  }, [folder, requestedFolder]);
   const dir = lib?.rows[folder];
   const path = [];
   for (let p = dir; p; p = lib.rows[p.Parent]) path.unshift(p);
@@ -286,7 +301,7 @@ export function App() {
       clearTimeout(timer);
     };
   }, [lib, busy, scopeKey]);
-  const rows = useMemo(() => {
+  const sortedRows = useMemo(() => {
     if (!dir) return [];
     if (playingList) return pairedRows(available, selectedList.TrackLinks);
     const [field, direction] = sort;
@@ -320,12 +335,19 @@ export function App() {
       ? revision
       : 0,
   ]);
+  const rows = useMemo(
+    () => visibleEntries(sortedRows, filtering),
+    [sortedRows, filtering, filtering ? revision : 0],
+  );
+  const hiddenCount = sortedRows.length - rows.length;
   const loc = playingList
     ? "playlist-" + playlistID
     : results
       ? "results"
       : folder;
-  const selection = selected[loc];
+  const selection = filtering
+    ? selected[loc]?.filter((id) => !lib.rows[id].Optimized)
+    : selected[loc];
   const selectedIds = useMemo(() => new Set(selection), [selection]);
   const multiple = selectedIds.size > 1;
   const index =
@@ -339,7 +361,7 @@ export function App() {
   const select = (id, additive = false) =>
     setSelected((s) => ({
       ...s,
-      [loc]: playingList ? [id] : selectRows(lib.rows, s[loc], id, additive),
+      [loc]: playingList ? [id] : selectRows(lib.rows, selection, id, additive),
     }));
   const toggle = (id) => setExpanded((old) => toggled(old, id));
   function folderMenu(event, entry, inGrid = false) {
@@ -359,7 +381,10 @@ export function App() {
     try {
       const warning = await api().Rename(entry.ID, name);
       setEditing(null);
-      const target = path.slice(1).map((row) => row.Name).join("/");
+      const target = path
+        .slice(1)
+        .map((row) => row.Name)
+        .join("/");
       await open("refresh", warning, target, name);
     } catch (error) {
       setNotice(String(error));
@@ -395,6 +420,9 @@ export function App() {
   function go(id, focus) {
     const entry = lib.rows[id];
     if (!entry || !entry.Dir) return;
+    if (hideOptimized && visibleFolder(lib.rows, id) !== id) {
+      setHideOptimized(false);
+    }
     const s = new Set(expanded);
     for (let p = entry; p; p = lib.rows[p.Parent]) s.add(p.ID);
     setExpanded(s);
@@ -520,9 +548,9 @@ export function App() {
       setWizardOpen(null);
       setFolder(view.folder);
       setEditing(null);
-      const updated = renamed && next.rows[view.folder].children.find(
-        (row) => row.Name === renamed,
-      );
+      const updated =
+        renamed &&
+        next.rows[view.folder].children.find((row) => row.Name === renamed);
       setSelected(updated ? { [view.folder]: [updated.ID] } : {});
       setQuery("");
       setInput("");
@@ -839,6 +867,7 @@ export function App() {
                   <div className="tree">
                     <Tree
                       entry={lib.rows[0]}
+                      hideOptimized={filtering}
                       toggleOptimized={toggleOptimized}
                       {...{
                         expanded,
@@ -985,43 +1014,66 @@ export function App() {
               )}
               {!wizard && !details && (
                 <>
-                  <div className="crumbs">
-                    <IconButton
-                      icon={results || playingList ? ArrowLeft : ArrowUp}
-                      disabled={!playingList && !results && !folder}
-                      label="Vissza"
-                      onClick={up}
-                    />
-                    {playingList ? (
-                      <>
-                        <strong className="truncate" title={selectedList.Name}>
-                          {selectedList.Name} ·{" "}
-                          {selectedList.Tracks.length + (remote?.length ?? 0)}{" "}
-                          szám
-                        </strong>
-                        <SpotifyLink
-                          key={selectedList.ID}
-                          list={selectedList}
-                          change={changePlaylist}
-                        />
-                      </>
-                    ) : results ? (
-                      <strong>
-                        {query ? "„" + query + "”" : "Keresés"} · {hits.length}{" "}
-                        találat
-                      </strong>
-                    ) : (
-                      path.map((e) => (
-                        <React.Fragment key={e.ID}>
-                          <ChevronRight />
-                          <button
-                            onContextMenu={(event) => folderMenu(event, e)}
-                            onClick={() => go(e.ID)}
+                  <div className="folder-header">
+                    <div className="crumbs">
+                      <IconButton
+                        icon={results || playingList ? ArrowLeft : ArrowUp}
+                        disabled={!playingList && !results && !folder}
+                        label="Vissza"
+                        onClick={up}
+                      />
+                      {playingList ? (
+                        <>
+                          <strong
+                            className="truncate"
+                            title={selectedList.Name}
                           >
-                            {e.Name}
-                          </button>
-                        </React.Fragment>
-                      ))
+                            {selectedList.Name} ·{" "}
+                            {selectedList.Tracks.length + (remote?.length ?? 0)}{" "}
+                            szám
+                          </strong>
+                          <SpotifyLink
+                            key={selectedList.ID}
+                            list={selectedList}
+                            change={changePlaylist}
+                          />
+                        </>
+                      ) : results ? (
+                        <strong>
+                          {query ? "„" + query + "”" : "Keresés"} ·{" "}
+                          {hits.length} találat
+                        </strong>
+                      ) : (
+                        path.map((e) => (
+                          <React.Fragment key={e.ID}>
+                            <ChevronRight />
+                            <button
+                              onContextMenu={(event) => folderMenu(event, e)}
+                              onClick={() => go(e.ID)}
+                            >
+                              {e.Name}
+                            </button>
+                          </React.Fragment>
+                        ))
+                      )}
+                    </div>
+                    {tab === "folders" && (
+                      <label
+                        className={cx("folder-filter", filtering && "active")}
+                      >
+                        <Filter aria-hidden="true" />
+                        <input
+                          type="checkbox"
+                          checked={hideOptimized}
+                          onChange={(event) =>
+                            setHideOptimized(event.target.checked)
+                          }
+                        />
+                        Optimalizált mappák szűrése
+                        {filtering && (
+                          <span aria-live="polite">{hiddenCount} rejtve</span>
+                        )}
+                      </label>
                     )}
                   </div>
                   {link &&
@@ -1150,6 +1202,7 @@ export function App() {
                       sort,
                       setSort,
                     }}
+                    filteredOut={hiddenCount}
                     selected={index}
                     view={loc}
                   />

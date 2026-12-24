@@ -28,6 +28,7 @@ export function Grid({
   fields,
   selected,
   selectedIds,
+  filteredOut,
   select,
   activate,
   folderMenu,
@@ -311,7 +312,9 @@ export function Grid({
             ? "Nincs találat"
             : String(view).startsWith("playlist-")
               ? "A listához a mappákból vagy a találatokból adhatsz zenét jobb kattintással."
-              : "Nincs megjeleníthető elem"}
+              : filteredOut
+                ? "A szűrő minden megjeleníthető mappát elrejtett."
+                : "Nincs megjeleníthető elem"}
         </div>
       )}
     </div>

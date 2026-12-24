@@ -1,6 +1,7 @@
 import { FolderFlag } from "./FolderFlag.jsx";
 import React from "react";
 import { FolderOpen, Folder, ChevronRight, ChevronDown } from "lucide-react";
+import { visibleEntries } from "../lib/catalog.js";
 import { cx } from "../lib/format.js";
 
 export function Tree({
@@ -13,8 +14,10 @@ export function Tree({
   onCheck,
   folderMenu,
   toggleOptimized,
+  hideOptimized = false,
   depth = 0,
 }) {
+  const dirs = visibleEntries(entry.dirs, hideOptimized);
   const active = checked ? checked.has(entry.ID) : entry.ID === current;
   const show = expanded.has(entry.ID);
   const Arrow = show ? ChevronDown : ChevronRight;
@@ -29,11 +32,11 @@ export function Tree({
         className={cx("branch", active && "active")}
       >
         <button
-          disabled={!entry.dirs.length}
+          disabled={!dirs.length}
           onClick={() => toggle(entry.ID)}
           aria-label={show ? "Összecsukás" : "Kibontás"}
         >
-          {!!entry.dirs.length && <Arrow />}
+          {!!dirs.length && <Arrow />}
         </button>
         {checked ? (
           <label title={entry.Name}>
@@ -56,11 +59,12 @@ export function Tree({
         )}
       </div>
       {show &&
-        entry.dirs.map((e) => (
+        dirs.map((e) => (
           <Tree
             key={e.ID}
             entry={e}
             {...{
+              hideOptimized,
               expanded,
               toggle,
               go,

@@ -5,6 +5,8 @@ import {
   catalog,
   cleanName,
   folderView,
+  visibleEntries,
+  visibleFolder,
   selectRows,
   searchEntries,
   spotifySearchQuery,
@@ -150,4 +152,37 @@ test("Spotify artist and title find tracks outside the playlist", () => {
 test("rename filters forbidden characters from typing and paste", () => {
   assert.equal(cleanName('Élő<>:"/\\|?*\x00\x1f zene.mp3'), "Élő zene.mp3");
   assert.equal(cleanName("A.B - 01 (Ősz) 🎵.flac"), "A.B - 01 (Ősz) 🎵.flac");
+});
+
+test("the optimized filter hides only marked folders and preserves the catalog", () => {
+  const { rows } = catalog({
+    Entries: [
+      { ID: 0, Dir: true, Parent: -1 },
+      { ID: 1, Dir: true, Parent: 0, Optimized: true },
+      { ID: 2, Dir: true, Parent: 0 },
+      { ID: 3, Dir: false, Parent: 0, Size: 42 },
+    ],
+  });
+  const root = rows[0];
+  assert.deepEqual(visibleEntries(root.children, true), [rows[2], rows[3]]);
+  assert.deepEqual(visibleEntries(root.dirs, true), [rows[2]]);
+  rows[2].Optimized = true;
+  assert.deepEqual(visibleEntries(root.dirs, true), []);
+  assert.deepEqual(visibleEntries(root.children, true), [rows[3]]);
+  assert.deepEqual(visibleEntries(root.children, false), rows.slice(1));
+});
+
+test("hidden ancestors move the folder view to the nearest visible parent", () => {
+  const rows = [
+    { ID: 0, Parent: -1, Optimized: true },
+    { ID: 1, Parent: 0 },
+    { ID: 2, Parent: 1 },
+    { ID: 3, Parent: 2 },
+  ];
+  assert.equal(visibleFolder(rows, 3), 3);
+  rows[2].Optimized = true;
+  assert.equal(visibleFolder(rows, 3), 1);
+  rows[1].Optimized = true;
+  assert.equal(visibleFolder(rows, 3), 0);
+  assert.equal(visibleFolder(rows, 0), 0);
 });
