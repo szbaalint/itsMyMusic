@@ -13,7 +13,7 @@ export function Tree({
   current,
   checked,
   onCheck,
-  folderMenu,
+  entryMenu,
   toggleOptimized,
   hideOptimized = false,
   depth = 0,
@@ -28,7 +28,7 @@ export function Tree({
       <div
         style={{ paddingLeft: 8 + depth * 15 }}
         onContextMenu={
-          folderMenu ? (event) => folderMenu(event, entry) : undefined
+          entryMenu ? (event) => entryMenu(event, entry) : undefined
         }
         className={cx("branch", active && "active")}
       >
@@ -72,7 +72,7 @@ export function Tree({
               current,
               checked,
               onCheck,
-              folderMenu,
+              entryMenu,
               toggleOptimized,
             }}
             depth={depth + 1}

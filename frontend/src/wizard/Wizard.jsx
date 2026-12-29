@@ -4,6 +4,7 @@ import { mainFolderSuggestions, setAvailability } from "../lib/catalog.js";
 import { X } from "lucide-react";
 import { IconButton } from "../components/Brand.jsx";
 import React, { useState, useEffect, useRef } from "react";
+import { initialSelection, toggleFolder } from "../lib/folderSelection.js";
 import { count, size, toggled } from "../lib/format.js";
 import { Tree } from "../components/Tree.jsx";
 import { SelectionOverview } from "./SelectionOverview.jsx";
@@ -27,7 +28,9 @@ export function Wizard({
   onSaved,
 }) {
   const [step, setStep] = useState(1);
-  const [checked, setChecked] = useState(() => new Set(initialFolders));
+  const [checked, setChecked] = useState(() =>
+    initialSelection(lib.rows, initialFolders),
+  );
   const [wizardExpanded, setWizardExpanded] = useState(() => {
     const ids = new Set();
     for (const id of initialFolders) {
@@ -310,7 +313,7 @@ export function Wizard({
   if (!active) return null;
   const canSave = review?.Rows.some(hasChanges);
   return (
-    <div className={review ? "wizard review-mode" : "wizard"}>
+    <div className="wizard">
       <div className="flex items-center justify-between">
         <strong>
           {step}
@@ -365,7 +368,9 @@ export function Wizard({
                 expanded={wizardExpanded}
                 toggle={(id) => setWizardExpanded((old) => toggled(old, id))}
                 checked={checked}
-                onCheck={(id) => setChecked((old) => toggled(old, id))}
+                onCheck={(id) =>
+                  setChecked((old) => toggleFolder(old, lib.rows[id]))
+                }
               />
             </div>
           </>
@@ -396,7 +401,11 @@ export function Wizard({
               try {
                 await desktop.OpenContainingFolder(id);
               } catch (error) {
-                setError(tr("A mappa megnyitása nem sikerült:") + " " + message(String(error)));
+                setError(
+                  tr("A mappa megnyitása nem sikerült:") +
+                    " " +
+                    message(String(error)),
+                );
               }
             }}
             onReset={(field) =>

@@ -33,7 +33,7 @@ A bal oldali panel alján látható az előadó, a cím és az elérhető beágy
 
 Gyűjtemény megnyitása után a bal oldali panelen válthatsz a **Könyvtár** és a **Lejátszási listák** között. A **+** gombbal hozz létre listát, a nevet Enterrel vagy a pipával mentheted. A listákat név vagy legutóbbi módosítás szerint rendezheted. Kattintással a főnézetben nyithatod meg a listát. Jobb kattintásra a **Megnyitás**, **Átnevezés** és **Törlés** menüpontok jelennek meg.
 
-Zenefájlra jobb gombbal kattintva a **Részletek** menüponttal nyithatod meg az adatlapot. A **Hozzáadás listához** menüponttal vagy az eszköztár ikonjával meglévő vagy új listát választhatsz. Az adott listából a mínuszjellel veheted ki. A szám eltávolítása és a lista törlése érintetlenül hagyja a zenefájlokat.
+Zenefájlra jobb gombbal kattintva a **Részletek** menüponttal nyithatod meg az adatlapot. A **Hozzáadás listához** menüponttal vagy az eszköztár ikonjával meglévő vagy új listát választhatsz. Több kijelölt fájlnál mindegyik szám a listára kerül. Mappa jobb gombos menüjéből a mappa és az almappái összes zenéjét hozzáadhatod, a bal oldali fában is. A listán már szereplő számok kimaradnak. Az adott listából a mínuszjellel veheted ki. A szám eltávolítása és a lista törlése érintetlenül hagyja a zenefájlokat.
 
 A listában a Kulcs, BPM, Előadó, Cím, Album, Kiterjesztés, Hossz, Méret és Mappa oszlopok jelennek meg. Hiányzó cím esetén a fájlnév látható. A sorokat húzással rendezheted, a vonal mutatja a beillesztés helyét. Az Esc megszakítja a húzást. A sorrend listánként automatikusan mentődik.
 
@@ -136,7 +136,7 @@ Az előadó vagy számcím nélküli zenék, a már foglalt célútvonalú, tov�
 
 ### Böngészés és részletek
 
-- A fájllistában **Ctrl + kattintással** mappákat adhatsz a kijelöléshez vagy vehetsz ki belőle. Jobb kattintással a kijelölt mappák egyikén a teljes csoportra érvényes menü nyílik meg. Ilyenkor a két megnyitási lehetőség inaktív, az **Optimalizálás** az összes kijelölt mappát bejelöli a varázslóban. Egy másik mappán jobb kattintva csak arra a mappára érvényes a menü.
+- A fájllistában és a találatok között **Ctrl + kattintással** egyenként adhatsz elemeket a kijelöléshez vagy vehetsz ki belőle, **Shift + kattintással** tartományt jelölhetsz ki. Fájlok és mappák együtt nem jelölhetők ki. Jobb kattintással a kijelölt mappák egyikén a teljes csoportra érvényes menü nyílik meg. Ilyenkor a két megnyitási lehetőség inaktív, az **Optimalizálás** az összes kijelölt mappát bejelöli a varázslóban. Egy másik mappán jobb kattintva csak arra a mappára érvényes a menü.
 - Jobb kattintásra a mappafában, a fájllistában és a felső útvonalon megjelenik a mappa helyi menüje. A **Megnyitás** az alkalmazásban, a **Megnyitás Böngészőben** a Windows Fájlkezelőben nyitja meg a mappát. Az **Optimalizálás** újraindítja a varázslót a választott mappával.
 - A **Törlés** a teljes kijelölésre vonatkozik. Ha minden mappa üres, a törlés azonnali. Ha van köztük nem üres, egyetlen megerősítés szükséges a teljes csoport végleges törléséhez. Elutasításkor minden mappa megmarad. A gyűjtemény gyökérmappája védett.
 
@@ -145,7 +145,7 @@ Az előadó vagy számcím nélküli zenék, a már foglalt célútvonalú, tov�
 - Az adatlapon a fájladatok mellett a támogatott formátumok olvasható címkéi, az eredeti mezőnevek, az MP3 első MPEG-hangkeretének, a WAV fejlécének és a FLAC STREAMINFO blokkjának adatai jelennek meg. A beágyazott borító a fejlécben látható. A **Mappa megnyitása** gomb a fájl mappáját nyitja meg a Windows Fájlkezelőben. A Részletek fülön a fájlnév másik nézetre váltás után is látható.
 - A Találatok fül Mappa oszlopa a teljes befoglaló mappát mutatja, például `D:\Zene\Jazz\Album`. Hosszú útvonalnál vidd az egeret a cellára, vagy szélesítsd ki az oszlopot.
 - Az Állapot oszlop a Windows által jelzett elérhetőséget mutatja. A mappák állapota az almappák fájljait is összesíti. A **Részben letöltve** helyi és felhős fájlok vegyes jelenlétét jelzi. Az üres mappáknál a Windows mappaattribútumai számítanak. A Letöltve állapotú zenefájlok részleteit a program az aktuális mappában vagy a keresés találatai között automatikusan beolvassa. A Csak a felhőben állapot a hiányosan letöltött fájlokat is magában foglalja. Az Ismeretlen állapotú és a felhőben lévő fájloknál csak kézzel kérhető a beolvasás. Külső változtatások után a könyvtár frissítésével újra lekérheted az állapotot. A szolgáltató által helyi fájlként feltüntetett távoli fájloknál a Windows jelzései félrevezetők lehetnek.
-- A **Letöltés** (**I**) a kijelölt zenefájl, az **Összes letöltése** (**Shift+I**) az aktuális mappa támogatott zenefájljainak letöltését és címkeolvasását indítja el. A Leállítás megvárja a folyamatban lévő fájlokat, újabb letöltést nem indít. A frissítés újraolvassa a katalógust, és törli a memóriában tárolt címkéket.
+- A **Letöltés** (**I**) a kijelölt zenefájl, az **Összes letöltése** (**Shift+I**) az aktuális mappa támogatott zenefájljainak letöltését és címkeolvasását indítja el. A **Leállítás** a folyamatban lévő letöltést is megszakítja. A frissítés újraolvassa a katalógust, és törli a memóriában tárolt címkéket.
 - A **Címkék** gomb (**M**) kapcsolja a zenei oszlopokat. A billentyűzet ikon megmutatja a többi gyorsbillentyűt.
 
 ### A grafikus változat fordítása Windows x64 gépen

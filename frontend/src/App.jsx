@@ -43,6 +43,8 @@ import {
   visibleEntries,
   visibleFolder,
   selectRows,
+  selectRange,
+  collectTracks,
   searchEntries,
   spotifySearchQuery,
 } from "./lib/catalog.js";
@@ -76,6 +78,8 @@ const shortcuts = () => [
   ["Backspace", tr("Szülőmappa")],
   ["S", tr("Keresés")],
   ["Tab", tr("Fülváltás")],
+  [tr("Ctrl + kattintás"), tr("Elem kijelölése vagy kivétele")],
+  [tr("Shift + kattintás"), tr("Tartomány kijelölése")],
   ["I", tr("Kijelölt zenefájl letöltése")],
   ["Shift + I", tr("Összes letöltése")],
   ["M", tr("Címkék")],
@@ -389,18 +393,74 @@ export function App() {
         )
       : -1;
   const item = rows[index];
-  const select = (id, additive = false) =>
-    setSelected((s) => ({
-      ...s,
-      [loc]: playingList ? [id] : selectRows(lib.rows, selection, id, additive),
-    }));
+  const lastFolder = useRef(null);
+  const anchor = useRef(null);
+  function select(id, additive = false, range = false) {
+    let ids = [id];
+    if (range && !playingList) {
+      const from = selectedIds.has(anchor.current) ? anchor.current : item?.ID;
+      anchor.current = from;
+      ids = selectRange(rows, from, id);
+    } else {
+      anchor.current = id;
+      if (!playingList) ids = selectRows(lib.rows, selection, id, additive);
+    }
+    setSelected((s) => ({ ...s, [loc]: ids }));
+  }
+  // The table order, regardless of the order of clicks.
+  const selectionInOrder = () =>
+    rows.filter((e) => selectedIds.has(e.ID)).map((e) => e.ID);
+  const tracksOf = (ids) => [
+    ...new Set(collectTracks(ids.map((id) => lib.rows[id]).filter(Boolean))),
+  ];
+  async function addToPlaylist(list, tracks) {
+    const ids = tracks.map((track) => track.ID);
+    const next = await changePlaylist("add", list.ID, JSON.stringify(ids));
+    const added =
+      next.find((l) => l.ID === list.ID).Tracks.length - list.Tracks.length;
+    const skipped = tracks.length - added;
+    setNotice(
+      [
+        tr("Hozzáadva:") + " " + list.Name,
+        tracks.length > 1 && count(added) + " " + tr("szám", added),
+        skipped > 0 && tr("Már a listán volt:") + " " + count(skipped),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    );
+  }
+  async function createPlaylist(name, [first, ...rest]) {
+    const list = (await changePlaylist("create", "", name, first.ID)).at(-1);
+    if (rest.length)
+      await changePlaylist(
+        "add",
+        list.ID,
+        JSON.stringify(rest.map((track) => track.ID)),
+      );
+    setPanel("lists");
+    setSide(true);
+    setNotice(tr("Hozzáadva:") + " " + name);
+  }
   const toggle = (id) => setExpanded((old) => toggled(old, id));
-  function folderMenu(event, entry, inGrid = false) {
+  const contextTracks = context ? tracksOf(context.ids) : [];
+  function entryMenu(event, entry, inGrid = false) {
     event.preventDefault();
     if (busy || menu) return;
-    const ids = inGrid && selectedIds.has(entry.ID) ? selection : [entry.ID];
+    const ids =
+      inGrid && selectedIds.has(entry.ID) ? selectionInOrder() : [entry.ID];
     if (inGrid && !selectedIds.has(entry.ID)) select(entry.ID);
     setContext({ entry, ids, inGrid, x: event.clientX, y: event.clientY });
+  }
+  // Folders use the default actions of the menu.
+  function contextActions({ entry, ids }) {
+    if (entry.Spotify) return linkActions(entry);
+    if (!entry.Audio) return undefined;
+    if (ids.length > 1) return [];
+    const actions = entry.remoteTrack ? linkActions(entry) : [];
+    if (playable(entry))
+      actions.push([tr("Lejátszás"), Play, () => playTrack(entry)]);
+    actions.push([tr("Részletek"), Info, () => inspect(entry)]);
+    return actions;
   }
   async function rename(entry, name) {
     if (busy || name === entry.Name) {
@@ -467,6 +527,7 @@ export function App() {
     const s = new Set(expanded);
     for (let p = entry; p; p = lib.rows[p.Parent]) s.add(p.ID);
     setExpanded(s);
+    lastFolder.current = id;
     setFolder(id);
     setTab("folders");
     setNotice(message(entry.Problem));
@@ -587,6 +648,7 @@ export function App() {
       setPlaylistID("");
       setPicker(null);
       setProfile(null);
+      lastFolder.current = null;
       setLib(next);
       setPrevious(data.Root);
       const view = folderView(next, target);
@@ -807,13 +869,14 @@ export function App() {
   const settingsButton = (
     <div className="flex items-center gap-2">
       {updateVersion && (
-        <IconButton
-          icon={ArrowUpCircle}
-          label={`${tr("Frissítés érhető el (")}${updateVersion}${tr(") – Telepítő letöltése és indítása")}`}
-          style={{ color: "var(--accent)" }}
+        <button
+          className="primary whitespace-nowrap"
+          title={`${tr("Frissítés érhető el (")}${updateVersion}${tr(") – Telepítő letöltése és indítása")}`}
           disabled={!!busy}
           onClick={installUpdate}
-        />
+        >
+          <ArrowUpCircle /> {tr("Frissítés")} {updateVersion}
+        </button>
       )}
       <IconButton
         icon={SettingsIcon}
@@ -932,7 +995,7 @@ export function App() {
                         expanded,
                         toggle,
                         go,
-                        folderMenu,
+                        entryMenu,
                         current: folder,
                       }}
                     />
@@ -1000,8 +1063,7 @@ export function App() {
                   onClick={() => {
                     if (!wizardOpen)
                       setWizardOpen({
-                        folders:
-                          multiple && tab === "folders" ? selection : [folder],
+                        folders: [lastFolder.current ?? folder],
                         key: (wizardOpen?.key ?? 0) + 1,
                       });
                     setTab("wizard");
@@ -1122,7 +1184,7 @@ export function App() {
                           <React.Fragment key={e.ID}>
                             <ChevronRight />
                             <button
-                              onContextMenu={(event) => folderMenu(event, e)}
+                              onContextMenu={(event) => entryMenu(event, e)}
                               onClick={() => go(e.ID)}
                             >
                               {e.Name}
@@ -1276,7 +1338,11 @@ export function App() {
                       icon={ListPlus}
                       label={tr("Hozzáadás lejátszási listához")}
                       disabled={!item?.Audio}
-                      onClick={() => setPicker(item)}
+                      onClick={() =>
+                        setPicker(
+                          tracksOf(multiple ? selectionInOrder() : [item.ID]),
+                        )
+                      }
                     />
                     {playingList && (
                       <IconButton
@@ -1314,22 +1380,18 @@ export function App() {
                       setWidths,
                       rows,
                       fields,
-                      select,
+                      select: (id, additive, range) => {
+                        if (!playingList && lib.rows[id]?.Dir)
+                          lastFolder.current = id;
+                        select(id, additive, range);
+                      },
                       activate: playTrack,
                       editing,
                       cancelRename: () => setEditing(null),
                       rename: tab === "folders" ? rename : undefined,
-                      trackMenu: (event, entry) =>
-                        setContext({
-                          entry,
-                          inGrid: true,
-                          ids: [entry.ID],
-                          x: event.clientX,
-                          y: event.clientY,
-                        }),
                       moveTrack: playingList ? moveTrack : undefined,
                       toggleOptimized,
-                      folderMenu,
+                      entryMenu,
                       selectedIds,
                       sort,
                       setSort,
@@ -1357,7 +1419,9 @@ export function App() {
                   }
                 >
                   {multiple
-                    ? count(selectedIds.size) + (" " + tr("mappa kijelölve"))
+                    ? count(selectedIds.size) +
+                      " " +
+                      tr(item?.Dir ? "mappa kijelölve" : "fájl kijelölve")
                     : message(item?.Problem) || item?.Name}
                 </span>
                 <em />
@@ -1369,22 +1433,15 @@ export function App() {
       )}
       {picker && (
         <PlaylistPicker
-          entry={picker}
+          tracks={picker}
           lists={lists}
           close={() => setPicker(null)}
-          add={async (list) => {
-            await changePlaylist("add", list.ID, "", picker.ID);
-            setNotice(tr("Hozzáadva:") + " " + list.Name);
-          }}
-          create={async (name) => {
-            await changePlaylist("create", "", name, picker.ID);
-            setPanel("lists");
-            setSide(true);
-            setNotice(tr("Hozzáadva:") + " " + name);
-          }}
+          add={(list) => addToPlaylist(list, picker)}
+          create={(name) => createPlaylist(name, picker)}
           remove={
-            playingList
-              ? () => changePlaylist("remove", playlistID, trackPath(picker))
+            playingList && picker.length === 1 && available.includes(picker[0])
+              ? () =>
+                  changePlaylist("remove", playlistID, trackPath(picker[0]))
               : null
           }
         />
@@ -1400,31 +1457,9 @@ export function App() {
       {context && (
         <FolderMenu
           context={context}
-          actions={
-            context.entry.Spotify
-              ? linkActions(context.entry)
-              : context.entry.Audio
-                ? [
-                    ...(context.entry.remoteTrack
-                      ? linkActions(context.entry)
-                      : []),
-                    ...(playable(context.entry)
-                      ? [
-                          [
-                            tr("Lejátszás"),
-                            Play,
-                            () => playTrack(context.entry),
-                          ],
-                        ]
-                      : []),
-                    [tr("Részletek"), Info, () => inspect(context.entry)],
-                    [
-                      tr("Hozzáadás listához"),
-                      ListPlus,
-                      () => setPicker(context.entry),
-                    ],
-                  ]
-                : undefined
+          actions={contextActions(context)}
+          addToList={
+            contextTracks.length ? () => setPicker(contextTracks) : undefined
           }
           rename={
             context.inGrid && tab === "folders" && !context.entry.Problem

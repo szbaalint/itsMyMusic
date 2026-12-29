@@ -1,12 +1,10 @@
 import React from "react";
-import { AudioLines } from "lucide-react";
+import appIcon from "../../../icons/app-icon.png";
 
 export function Brand() {
   return (
     <div className="brand flex items-center gap-3">
-      <span>
-        <AudioLines size={22} />
-      </span>
+      <img src={appIcon} alt="" width="34" height="34" />
       itsMyMusic
     </div>
   );

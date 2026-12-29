@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { IconButton } from "./Brand.jsx";
 import { FolderMenu } from "./FolderMenu.jsx";
+import { count } from "../lib/format.js";
 import { sortedLists } from "../lib/playlists.js";
 import "./playlists.css";
 
@@ -207,7 +208,13 @@ export function PlaylistPanel({
   );
 }
 
-export function PlaylistPicker({ entry, lists, close, add, create, remove }) {
+function trackSummary(tracks) {
+  return tracks.length === 1
+    ? tracks[0].Name
+    : count(tracks.length) + " " + tr("szám", tracks.length);
+}
+
+export function PlaylistPicker({ tracks, lists, close, add, create, remove }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   async function run(action) {
@@ -237,7 +244,7 @@ export function PlaylistPicker({ entry, lists, close, add, create, remove }) {
           <h2>{tr("Hozzáadás lejátszási listához")}</h2>
           <IconButton icon={X} label={tr("Bezárás")} onClick={close} />
         </div>
-        <p>{entry.Name}</p>
+        <p>{trackSummary(tracks)}</p>
         {sortedLists(lists, "abc").map((list) => (
           <button
             key={list.ID}
@@ -265,7 +272,7 @@ export function PlaylistPicker({ entry, lists, close, add, create, remove }) {
           <button
             type="submit"
             disabled={pending}
-            title={tr("Új lista létrehozása a számmal")}
+            title={tr("Új lista létrehozása a kiválasztott zenével")}
           >
             <Plus />
             {tr("Létrehozás")}

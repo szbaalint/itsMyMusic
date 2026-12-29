@@ -3,6 +3,7 @@ import React, { useLayoutEffect, useRef } from "react";
 import {
   FolderOpen,
   ExternalLink,
+  ListPlus,
   WandSparkles,
   Pencil,
   Trash2,
@@ -16,6 +17,7 @@ export function FolderMenu({
   open,
   explore,
   optimize,
+  addToList,
   rename,
   remove,
 }) {
@@ -27,7 +29,7 @@ export function FolderMenu({
       Math.max(4, Math.min(x, window.innerWidth - el.offsetWidth - 6)) + "px";
     el.style.top =
       Math.max(4, Math.min(y, window.innerHeight - el.offsetHeight - 6)) + "px";
-    el.querySelector("button:enabled").focus({ preventScroll: true });
+    el.querySelector("button:enabled")?.focus({ preventScroll: true });
     const close = () => dismiss(null);
     const outside = (e) => {
       if (!el.contains(e.target)) close();
@@ -52,6 +54,9 @@ export function FolderMenu({
             [tr("Optimalizálás"), WandSparkles, optimize],
           ]
         : [])),
+    ...(addToList
+      ? [[tr("Hozzáadás listához"), ListPlus, addToList]]
+      : []),
     ...(rename ? [[tr("Átnevezés"), Pencil, rename]] : []),
     ...(entry.Dir ? [[tr("Törlés"), Trash2, remove]] : []),
   ];

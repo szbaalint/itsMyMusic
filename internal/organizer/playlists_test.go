@@ -30,12 +30,12 @@ func TestPlaylistLifecycle(t *testing.T) {
 	if lists[0].Name != "Kedvencek" || len(lists[0].Tracks) != 0 || lists[0].Modified == 0 {
 		t.Fatal(lists)
 	}
-	change("add", id, "", 1)
+	change("add", id, "[1]", -1)
 	for _, tc := range []struct {
 		action, id, value string
 		track             int
 	}{
-		{"create", "", "KEDVENCEK", -1}, {"rename", id, " ", -1}, {"add", id, "", 1}, {"add", id, "", 0}, {"delete", "unknown", "", -1},
+		{"create", "", "KEDVENCEK", -1}, {"rename", id, " ", -1}, {"add", id, "[1]", -1}, {"add", id, "[0]", -1}, {"add", id, "[]", -1}, {"add", id, "", -1}, {"delete", "unknown", "", -1},
 	} {
 		if _, err := c.ChangePlaylist(tc.action, tc.id, tc.value, tc.track); err == nil {
 			t.Fatal(tc)
@@ -97,10 +97,13 @@ func TestPlaylistOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := lists[0].ID
-	for _, track := range []int{2, 3} {
-		if _, err = c.ChangePlaylist("add", id, "", track); err != nil {
-			t.Fatal(err)
-		}
+	// Existing and repeated tracks are skipped. An invalid one rejects the batch.
+	if _, err = c.ChangePlaylist("add", id, "[2,0]", -1); err == nil {
+		t.Fatal("added a folder")
+	}
+	lists, err = c.ChangePlaylist("add", id, "[1,2,3,2]", -1)
+	if err != nil || !slices.Equal(lists[0].Tracks, c.paths[1:4]) {
+		t.Fatal(lists, err)
 	}
 	if _, err = c.ChangePlaylist("create", "", "Other", 1); err != nil {
 		t.Fatal(err)
@@ -204,7 +207,7 @@ func TestMixedPlaylistOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := lists[0].ID
-	if _, err = c.ChangePlaylist("add", id, "", 2); err != nil {
+	if _, err = c.ChangePlaylist("add", id, "[2]", -1); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = c.ChangePlaylist("spotify", id, "https://open.spotify.com/playlist/0123456789ABCDEFGHIJKL?si=test", -1); err != nil {

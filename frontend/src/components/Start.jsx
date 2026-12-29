@@ -1,12 +1,7 @@
 import { tr } from "../i18n.js";
 import React from "react";
-import {
-  AudioLines,
-  FolderOpen,
-  HardDrive,
-  Disc3,
-  FolderInput,
-} from "lucide-react";
+import { FolderOpen, HardDrive, Disc3, FolderInput } from "lucide-react";
+import appIcon from "../../../icons/app-icon.png";
 import { Brand } from "./Brand.jsx";
 
 export function Start({ previous, open, settingsButton }) {
@@ -56,7 +51,7 @@ export function Start({ previous, open, settingsButton }) {
             <div className="sun" />
             <div className="peaks" />
             <div className="peaks front" />
-            <AudioLines size={44} />
+            <img src={appIcon} alt="" />
           </div>
         </div>
       </div>

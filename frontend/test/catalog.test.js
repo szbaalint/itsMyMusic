@@ -9,6 +9,8 @@ import {
   visibleEntries,
   visibleFolder,
   selectRows,
+  selectRange,
+  collectTracks,
   searchEntries,
   spotifySearchQuery,
   setAvailability,
@@ -55,7 +57,7 @@ test("resolve the destination in the refreshed catalog", () => {
   assert.equal(folderView(lib, "").folder, 0);
 });
 
-test("additive selection toggles folders only and retains the most recent focus", () => {
+test("additive selection never mixes files and folders and retains the most recent focus", () => {
   const rows = [{ Dir: true }, { Dir: true }, { Dir: true }, { Dir: false }];
   let ids = selectRows(rows, undefined, 1, true);
   assert.deepEqual(ids, [1]);
@@ -67,6 +69,37 @@ test("additive selection toggles folders only and retains the most recent focus"
   ids = selectRows(rows, ids, 2, true);
   assert.deepEqual(ids, [1]);
   assert.deepEqual(selectRows(rows, ids, 1, true), []);
+});
+
+test("a range follows the visible order and excludes the other type", () => {
+  const visible = [
+    { ID: 9, Dir: true },
+    { ID: 4, Dir: false },
+    { ID: 2, Dir: false },
+    { ID: 7, Dir: false },
+  ];
+  assert.deepEqual(selectRange(visible, 4, 7), [4, 2, 7]);
+  assert.deepEqual(selectRange(visible, 7, 4), [7, 2, 4]);
+  assert.deepEqual(selectRange(visible, 9, 2), [4, 2]);
+  assert.deepEqual(selectRange(visible, 2, 2), [2]);
+  assert.deepEqual(selectRange(visible, undefined, 2), [2]);
+});
+
+test("files toggle and folders include every nested track", () => {
+  const { rows } = catalog({
+    Entries: [
+      { ID: 0, Dir: true, Parent: -1 },
+      { ID: 1, Dir: true, Parent: 0 },
+      { ID: 2, Dir: false, Parent: 1, Audio: true },
+      { ID: 3, Dir: false, Parent: 1, Audio: false },
+      { ID: 4, Dir: false, Parent: 0, Audio: true },
+    ],
+  });
+  assert.deepEqual(selectRows(rows, [2], 4, true), [2, 4]);
+  assert.deepEqual(selectRows(rows, [2, 4], 2, true), [4]);
+  const ids = (entries) => collectTracks(entries).map((row) => row.ID);
+  assert.deepEqual(ids([rows[0]]), [2, 4]);
+  assert.deepEqual(ids([rows[4], rows[3]]), [4]);
 });
 
 test("folder availability includes nested files and follows downloads", () => {

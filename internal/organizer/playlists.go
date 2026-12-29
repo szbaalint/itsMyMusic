@@ -96,11 +96,10 @@ func (c *Catalog) ChangePlaylist(action, id, value string, trackID int) ([]Playl
 		}
 	}
 	var track string
-	if action == "add" || action == "before" || action == "after" || (action == "create" && trackID >= 0) {
-		if c == nil || trackID < 0 || trackID >= len(c.paths) || !c.Library.Entries[trackID].Audio {
-			return nil, fmt.Errorf("Nem támogatott zenefájl")
+	if action == "before" || action == "after" || (action == "create" && trackID >= 0) {
+		if track, err = c.trackPath(trackID); err != nil {
+			return nil, err
 		}
-		track = c.paths[trackID]
 	}
 	now := time.Now().UnixMilli()
 	switch action {
@@ -144,13 +143,9 @@ func (c *Catalog) ChangePlaylist(action, id, value string, trackID int) ([]Playl
 	case "delete":
 		lists = append(lists[:index], lists[index+1:]...)
 	case "add":
-		path := track
-		for _, existing := range lists[index].Tracks {
-			if strings.EqualFold(existing, path) {
-				return nil, fmt.Errorf("A szám már szerepel ezen a listán")
-			}
+		if err = c.addTracks(&lists[index], value); err != nil {
+			return nil, err
 		}
-		lists[index].Tracks = append(lists[index].Tracks, path)
 	case "before", "after":
 		tracks := lists[index].Tracks
 		from, to := -1, -1
@@ -218,6 +213,41 @@ func (c *Catalog) ChangePlaylist(action, id, value string, trackID int) ([]Playl
 		return nil, err
 	}
 	return lists, nil
+}
+
+func (c *Catalog) trackPath(id int) (string, error) {
+	if c == nil || id < 0 || id >= len(c.paths) || !c.Library.Entries[id].Audio {
+		return "", fmt.Errorf("Nem támogatott zenefájl")
+	}
+	return c.paths[id], nil
+}
+
+// The value is a JSON array of catalog IDs. Tracks already on the list are skipped.
+func (c *Catalog) addTracks(list *Playlist, value string) error {
+	var ids []int
+	if err := json.Unmarshal([]byte(value), &ids); err != nil {
+		return fmt.Errorf("Nem támogatott zenefájl")
+	}
+	seen := map[string]bool{}
+	for _, path := range list.Tracks {
+		seen[flagKey(path)] = true
+	}
+	added := false
+	for _, id := range ids {
+		path, err := c.trackPath(id)
+		if err != nil {
+			return err
+		}
+		if key := flagKey(path); !seen[key] {
+			seen[key] = true
+			list.Tracks = append(list.Tracks, path)
+			added = true
+		}
+	}
+	if !added {
+		return fmt.Errorf("Minden kiválasztott szám már szerepel ezen a listán")
+	}
+	return nil
 }
 
 func relinkPlaylists(moved map[string]string) error {

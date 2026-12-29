@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3
+
+- The Windows executable, title bar, and start page now share the same app icon.
+- Available updates now appear as a highlighted button with the new version number.
+- Opening Optimize from the header or context menu selects all subfolders of each selected folder. Uncheck and recheck the parent to select it alone.
+- Every Optimize step now uses the same expanded layout as Edit Tags.
+
 ## 0.3.2
 
 - Edit Tags shows live file counts. Select All, To update, Unchanged, or Skipped to review each group separately.
@@ -18,6 +25,8 @@
 - Editing the artist no longer prevents a suggested title correction from being saved.
 - If the app closes unexpectedly while moving files, playlists and folder marks are updated the next time you open a library.
 - Cloud downloads can be stopped immediately, including in the optimization wizard. Playback controls and closing the app no longer wait for them to finish.
+- Select several files with Ctrl + click or a range with Shift + click, then right-click to add them all to a playlist.
+- Right-click a folder in the folder tree or the file list to add all its music, including subfolders, to a playlist. Tracks already in the playlist are skipped.
 
 ## 0.3.1
 

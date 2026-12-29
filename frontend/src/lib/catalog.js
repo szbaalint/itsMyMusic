@@ -117,11 +117,29 @@ export function folderView(lib, target) {
 
 // Selection order also determines which row receives keyboard focus.
 export function selectRows(rows, previous, id, additive) {
-  if (!additive || !rows[id].Dir) return [id];
-  const folders = (previous || []).filter((key) => rows[key].Dir);
-  return folders.includes(id)
-    ? folders.filter((key) => key !== id)
-    : [...folders, id];
+  if (!additive) return [id];
+  // Files and folders have different actions. Never select them together.
+  const same = (previous || []).filter((key) => rows[key].Dir === rows[id].Dir);
+  return same.includes(id) ? same.filter((key) => key !== id) : [...same, id];
+}
+
+// Select from one visible row to another, keeping the clicked row focused.
+export function selectRange(visible, from, id) {
+  const start = visible.findIndex((entry) => entry.ID === from);
+  const end = visible.findIndex((entry) => entry.ID === id);
+  if (start < 0) return [id];
+  const range = visible
+    .slice(Math.min(start, end), Math.max(start, end) + 1)
+    .filter((entry) => entry.Dir === visible[end].Dir)
+    .map((entry) => entry.ID);
+  return start > end ? range.reverse() : range;
+}
+
+// Folders contribute every track below them, in catalog order.
+export function collectTracks(entries) {
+  return entries.flatMap((entry) =>
+    entry.Dir ? collectTracks(entry.children) : entry.Audio ? [entry] : [],
+  );
 }
 
 export function searchEntries(rows, query) {

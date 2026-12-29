@@ -41,8 +41,7 @@ export function Grid({
   statusFilter,
   select,
   activate,
-  folderMenu,
-  trackMenu,
+  entryMenu,
   editing,
   rename,
   cancelRename,
@@ -293,20 +292,16 @@ export function Grid({
               onPointerDown={
                 moveTrack ? (event) => startDrag(event, start + i) : undefined
               }
-              onClick={(event) => select(e.ID, event.ctrlKey)}
+              onClick={(event) =>
+                select(e.ID, event.ctrlKey, event.shiftKey)
+              }
               onDoubleClick={(event) => {
-                if (!event.ctrlKey) activate(e);
+                if (!event.ctrlKey && !event.shiftKey) activate(e);
               }}
               onContextMenu={
-                e.Dir
-                  ? (event) => folderMenu(event, e, true)
-                  : e.Audio || e.Spotify || (rename && !e.Problem)
-                    ? (event) => {
-                        event.preventDefault();
-                        select(e.ID);
-                        trackMenu(event, e);
-                      }
-                    : undefined
+                e.Dir || e.Audio || e.Spotify || (rename && !e.Problem)
+                  ? (event) => entryMenu(event, e, true)
+                  : undefined
               }
             >
               {fields.map((k) => (
