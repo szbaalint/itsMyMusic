@@ -83,6 +83,7 @@ export function SpotifyAccount({
           </p>
         </>
       )}
+      <p>{tr("A beépített Spotify-lejátszáshoz Premium-fiók szükséges.")}</p>
       {error && <p role="alert">{error}</p>}
     </fieldset>
   );

@@ -13,7 +13,13 @@ A beépített Client ID használatához válaszd a **Beállítások → Spotify 
 
 3. A Windows felhasználói környezeti változói között állítsd be a `SPOTIFY_CLIENT_ID` értékét a Dashboardon látható Client ID-ra. Client Secret nem szükséges. Indítsd újra az alkalmazást. A változó törlésével visszaáll a beépített azonosító.
 4. Az itsMyMusic alkalmazásban a **Beállítások → Spotify** részen kattints a **Spotify összekapcsolása** gombra. Ha korábban más azonosítóval jelentkeztél be, újra engedélyezned kell a kapcsolatot.
-4. A Windows alapértelmezett böngészőjében jelentkezz be, majd engedélyezd az olvasási hozzáférést. A böngésző visszairányítja a választ az alkalmazásnak. Az itsMyMusic alkalmazásban a zöld pipa és az **Összekapcsolva** felirat jelzi a sikert. Az ablakot bezárhatod. A kapcsolat mentése azonnali, a többi beállítás mentésétől független.
+4. A Windows alapértelmezett böngészőjében jelentkezz be, majd engedélyezd a hozzáférést. A böngésző visszairányítja a választ az alkalmazásnak. Az itsMyMusic alkalmazásban a zöld pipa és az **Összekapcsolva** felirat jelzi a sikert. Az ablakot bezárhatod. A kapcsolat mentése azonnali, a többi beállítás mentésétől független.
+
+## Beépített lejátszás (kísérleti)
+
+A Spotify Web Playback SDK használatához Spotify Premium szükséges. Ha már korábban csatlakoztál, a **Beállítások → Spotify** részen jelentkezz ki, majd kapcsold össze újra a fiókodat. A lejátszáshoz a program a `streaming`, `user-read-email`, `user-read-private` és `user-modify-playback-state` jogosultságokat is kéri. Saját fejlesztői alkalmazásnál engedélyezd a Web Playback SDK használatát is.
+
+Kattints duplán egy helyi fájl nélküli számra. Az itsMyMusic Spotify Connect-eszközként jelenik meg, így a másik eszközön futó lejátszás megállhat. Ha az automatikus indítás nem sikerül, kattints a lejátszás gombra. A védett tartalom támogatása a WebView2 környezettől függ. A **Megnyitás böngészőben** gombbal külön is megnyithatod a számot.
 
 ## Listák
 

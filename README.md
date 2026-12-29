@@ -25,7 +25,13 @@ A mező kiszűri a tiltott karaktereket beillesztéskor is. Ha a név már fogla
 
 ### Beépített lejátszó
 
-A Mappák, Találatok és a lejátszási listák nézetében dupla kattintással vagy jobb gombbal a **Lejátszás** menüponttal indíthatsz MP3-, WAV- és FLAC-fájlokat. A csak felhőben tárolt számok lejátszása adatforgalommal járhat. A Spotify-soroknál a lejátszáshoz helyi fájl szükséges. Összekapcsolt sorban a program az első lejátszható helyi változatot választja.
+A Mappák, Találatok és a lejátszási listák nézetében dupla kattintással vagy jobb gombbal a **Lejátszás** menüponttal indíthatsz MP3-, WAV- és FLAC-fájlokat. A csak felhőben tárolt számok lejátszása adatforgalommal járhat. Ha a szám csak a Spotify-on érhető el, a zöld Spotify-ikonra kattintva, dupla kattintással, Enterrel vagy a jobb gombos **Lejátszás a Spotifyon** menüponttal indíthatod el a minilejátszóban. A kísérleti funkcióhoz Spotify Premium és a lejátszás engedélyezése szükséges. Ha a WebView2 nem támogatja a lejátszást, válaszd a **Megnyitás böngészőben** gombot. Összekapcsolt sorban a program az első lejátszható helyi változatot választja.
+
+#### Offline BPM- és hangnemelemzés
+
+Helyi MP3-, WAV- és FLAC-fájlokon válaszd a jobb gombos **BPM és hangnem elemzése** menüpontot. A program legfeljebb 90 másodpercet elemez a szám közepéből. Az eredmény mellett a meglévő címkék is látszanak. A hangnem Camelot-kódként és hangnévvel jelenik meg, a fájlba a hangnév kerül. A **Mentés** csak a bejelölt értékeket írja be. Párosított soron az első támogatott helyi fájl kerül elemzésre.
+
+A címkeszerkesztő **Hiányzó BPM és hangnem elemzése** gombja az aktív szűrőnek megfelelő fájlok üres, javaslat nélküli mezőit tölti ki az előnézetben. Megszakításkor a már elkészült javaslatok megmaradnak. Mentés előtt ellenőrizd az eredményt. A becslés állandó tempójú zenéknél működik a legjobban, 65–190 BPM között keres, és bizonytalan eredménynél üresen hagyhat egy mezőt. Az elemzés nem küld hanganyagot külső szolgáltatónak.
 
 A bal oldali panel alján látható az előadó, a cím és az elérhető beágyazott borító. A gombbal szüneteltetheted vagy folytathatod a lejátszást, a csúszkával tekerhetsz. Mappa- és listaváltás közben a zene tovább szól. Az × leállítja a zenét és bezárja a lejátszót. A lejátszó az adott fájlt ideiglenes, csak ezen a gépen elérhető címen olvassa. A lejátszó a tömörítetlen RIFF/WAV fájlokat (8, 16, 24 vagy 32 bites PCM, illetve 32 vagy 64 bites IEEE lebegőpontos hang) lejátszás közben 16 bites PCM formátumban továbbítja. Az eredeti fájl nem változik. A WAV-fájlok címkéi is elemezhetők és javíthatók.
 
@@ -126,7 +132,7 @@ A nem támogatott fájlokat (például borítót, PDF-et vagy szövegfájlt) a p
 
 Ha több kijelölt fájlnak ugyanaz lenne a célmappája és a fájlneve, a program összehasonlítja a méretüket és a teljes fájl SHA-256 ellenőrzőösszegét. Az azonos példányokból csak egy kerül a célfába. Eltérő tartalom esetén külön ablakban dönthetsz. A **Belehallgatás** gombbal összehasonlíthatod a lejátszó által támogatott változatokat.
 
-- Ha csak egy változatot tartasz meg, a többi forrásfájl végleg törlődik az összes sikeres áthelyezés után. Ugyanez történik a felesleges azonos példányokkal.
+- Ha csak egy változatot tartasz meg, a többi forrásfájl a Lomtárba kerül az összes sikeres áthelyezés után. Ugyanez történik a felesleges azonos példányokkal.
 - Ha mindegyiket megtartod, külön fájlneveket adhatsz meg az eredeti kiterjesztéssel.
 - A **Művelet megszakítása** bezárja a varázslót mozgatás és törlés nélkül. Az előző lépésben már mentett címkék megmaradnak.
 
@@ -138,7 +144,7 @@ Az előadó vagy számcím nélküli zenék, a már foglalt célútvonalú, tov�
 
 - A fájllistában és a találatok között **Ctrl + kattintással** egyenként adhatsz elemeket a kijelöléshez vagy vehetsz ki belőle, **Shift + kattintással** tartományt jelölhetsz ki. Fájlok és mappák együtt nem jelölhetők ki. Jobb kattintással a kijelölt mappák egyikén a teljes csoportra érvényes menü nyílik meg. Ilyenkor a két megnyitási lehetőség inaktív, az **Optimalizálás** az összes kijelölt mappát bejelöli a varázslóban. Egy másik mappán jobb kattintva csak arra a mappára érvényes a menü.
 - Jobb kattintásra a mappafában, a fájllistában és a felső útvonalon megjelenik a mappa helyi menüje. A **Megnyitás** az alkalmazásban, a **Megnyitás Böngészőben** a Windows Fájlkezelőben nyitja meg a mappát. Az **Optimalizálás** újraindítja a varázslót a választott mappával.
-- A **Törlés** a teljes kijelölésre vonatkozik. Ha minden mappa üres, a törlés azonnali. Ha van köztük nem üres, egyetlen megerősítés szükséges a teljes csoport végleges törléséhez. Elutasításkor minden mappa megmarad. A gyűjtemény gyökérmappája védett.
+- A **Törlés** a teljes kijelölésre vonatkozik. Ha minden mappa üres, azonnal a Lomtárba kerülnek. Ha van köztük nem üres, egyetlen megerősítés szükséges a teljes csoport Lomtárba helyezéséhez. Elutasításkor minden mappa megmarad. A gyűjtemény gyökérmappája védett.
 
 - Az **S** a keresőbe lép. A kereső minden beírt szót megkeres ugyanannak az elemnek a nevében vagy már beolvasott címkéiben, tetszőleges sorrendben. A `hedflux loud` keresés például megtalálja a `01. Hedflux - Music Is My Weapon (Far Too Loud Remix).mp3` fájlt. A találatok gépelés közben frissülnek. A **Tab** vált a megnyitott fülek között. Az Enter mappatalálatnál megnyitja a mappát, fájltalálatnál a fájl mappájába ugrik.
 - A **Részletek** fül a fájl jobb gombos menüjéből vagy a varázsló áttekintő listájában dupla kattintással nyitható meg. Új fájl megnyitása lecseréli az adatlapot. Az Esc vagy az × bezárja. A csak felhőben lévő fájl teljes tartalmát beolvassa, ami adatforgalommal jár. A szolgáltató kezeli a helyi példány tárolását.

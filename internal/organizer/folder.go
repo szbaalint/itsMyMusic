@@ -5,7 +5,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"syscall"
 )
 
 func (c *Catalog) FolderPath(id int) (string, error) {
@@ -106,12 +105,7 @@ func (c *Catalog) DeleteFolders(ids []int, confirm func([]string, int) (bool, er
 		if err := item.validate(c.Library.Root); err != nil {
 			return i, err
 		}
-		if item.empty {
-			// Rmdir cannot remove content added after the initial check.
-			err = syscall.Rmdir(item.path)
-		} else {
-			err = os.RemoveAll(item.path)
-		}
+		err = recycle(item.path)
 		if err != nil {
 			return i, err
 		}

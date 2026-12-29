@@ -20,6 +20,7 @@ type Playlist struct {
 	Modified   int64
 	Tracks     []string
 	SpotifyURL string
+	Sort       string
 	Order      []string
 	TrackLinks map[string][]string `json:",omitempty"`
 }
@@ -51,6 +52,11 @@ func Playlists() ([]Playlist, error) {
 	}
 	if lists == nil {
 		return nil, fmt.Errorf("A lejátszási listák fájlja érvénytelen")
+	}
+	for i := range lists {
+		if lists[i].Sort == "" {
+			lists[i].Sort = "filename"
+		}
 	}
 	return lists, nil
 }
@@ -112,7 +118,7 @@ func (c *Catalog) ChangePlaylist(action, id, value string, trackID int) ([]Playl
 		if track != "" {
 			tracks = append(tracks, track)
 		}
-		lists = append(lists, Playlist{ID: fmt.Sprintf("%x", key), Name: value, Modified: now, Tracks: tracks})
+		lists = append(lists, Playlist{Sort: "filename", ID: fmt.Sprintf("%x", key), Name: value, Modified: now, Tracks: tracks})
 	case "spotify":
 		value = strings.TrimSpace(value)
 		if !validSpotifyURL(value) {
@@ -126,7 +132,15 @@ func (c *Catalog) ChangePlaylist(action, id, value string, trackID int) ([]Playl
 			lists[index].TrackLinks = nil
 		}
 		lists[index].SpotifyURL = value
+	case "sort":
+		if value != "filename" && !(value == "spotify" && lists[index].SpotifyURL != "") {
+			return nil, fmt.Errorf("Érvénytelen rendezési mód")
+		}
+		lists[index].Sort = value
 	case "unlinkSpotify":
+		if lists[index].Sort == "spotify" {
+			lists[index].Sort = "filename"
+		}
 		lists[index].SpotifyURL = ""
 		lists[index].Order = nil
 		lists[index].TrackLinks = nil
@@ -138,6 +152,7 @@ func (c *Catalog) ChangePlaylist(action, id, value string, trackID int) ([]Playl
 		if err = lists[index].reorder(value); err != nil {
 			return nil, err
 		}
+		lists[index].Sort = "manual"
 	case "rename":
 		lists[index].Name = value
 	case "delete":
@@ -176,6 +191,7 @@ func (c *Catalog) ChangePlaylist(action, id, value string, trackID int) ([]Playl
 			copy(tracks[to+1:from+1], tracks[to:from])
 		}
 		tracks[to] = original
+		lists[index].Sort = "manual"
 	case "remove":
 		tracks := lists[index].Tracks
 		found := false

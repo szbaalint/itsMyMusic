@@ -29,8 +29,10 @@ var assets embed.FS
 
 type Desktop struct {
 	updateMu        sync.Mutex
+	sdk             spotifyFrame
 	spotify         *spotify.Client
 	playback        *organizer.Playback
+	analysis        *organizer.Playback
 	playbackVersion uint64
 	ctx             context.Context
 	mu              sync.RWMutex
@@ -38,6 +40,8 @@ type Desktop struct {
 	plan            *organizer.Plan
 	sequence        int
 	review          *organizer.TagBatch
+	backupMu        sync.Mutex
+	cancelBackup    context.CancelFunc
 	downloadMu      sync.Mutex
 	downloads       context.Context
 	cancelDownloads context.CancelFunc
@@ -87,6 +91,24 @@ func (d *Desktop) ChangePlaylist(action, id, value string, trackID int) (lists [
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.current.ChangePlaylist(action, id, value, trackID)
+}
+
+func (d *Desktop) ExportPlaylist(id, format string, copyFiles bool, tracks []organizer.ExportTrack) (path string, opErr error) {
+	defer applog.Operation("Lejátszási lista exportálása")(&opErr)
+	dir, err := runtime.OpenDirectoryDialog(d.ctx, runtime.OpenDialogOptions{Title: language.Text("Choose export folder", "Exportmappa kiválasztása"), CanCreateDirectories: true})
+	if err != nil || dir == "" {
+		return "", err
+	}
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	return d.current.ExportPlaylist(dir, id, format, copyFiles, tracks, func(path string) (bool, error) {
+		answer, err := runtime.MessageDialog(d.ctx, runtime.MessageDialogOptions{
+			Type: runtime.QuestionDialog, Title: language.Text("Overwrite playlist?", "Felülírod a lejátszási listát?"),
+			Message:       path + language.Text("\n\nThis playlist already exists. Move it to the Recycle Bin and replace it?", "\n\nEz a lejátszási lista már létezik. Lomtárba helyezed és felülírod az új listával?"),
+			DefaultButton: "No", CancelButton: "No",
+		})
+		return answer == "Yes", err
+	})
 }
 
 func (d *Desktop) Previous() string {
@@ -213,9 +235,63 @@ func (d *Desktop) Open(mode string) (out *organizer.Library, opErr error) {
 		notes = append(notes, "A félbeszakadt áthelyezés helyreállítása sikertelen: "+recoverErr.Error())
 	}
 	c.Library.Warning = strings.Join(notes, " · ")
+	d.analysis.Close()
+	d.analysis = nil
 	d.current = c
 	applog.Info.Printf("Gyűjtemény: %q, %d elem", path, len(c.Library.Entries))
 	return &c.Library, nil
+}
+
+func (d *Desktop) LastBackup() (organizer.BackupStatus, error) {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.current == nil {
+		return organizer.BackupStatus{}, fmt.Errorf("Nincs kiválasztott mappa")
+	}
+	return d.current.LastBackup()
+}
+
+func (d *Desktop) BackupSize() (organizer.BackupSize, error) {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.current == nil {
+		return organizer.BackupSize{}, fmt.Errorf("Nincs kiválasztott mappa")
+	}
+	return d.current.BackupSize(d.ctx)
+}
+
+func (d *Desktop) CancelBackup() {
+	d.backupMu.Lock()
+	defer d.backupMu.Unlock()
+	if d.cancelBackup != nil {
+		d.cancelBackup()
+	}
+}
+
+func (d *Desktop) CreateBackup(root string) (out organizer.BackupStatus, opErr error) {
+	defer applog.Operation("Biztonsági mentés")(&opErr)
+	dir, err := runtime.OpenDirectoryDialog(d.ctx, runtime.OpenDialogOptions{Title: language.Text("Choose backup folder", "Mentési mappa kiválasztása"), CanCreateDirectories: true})
+	if err != nil || dir == "" {
+		return out, err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.current == nil || d.current.Library.Root != root {
+		return out, fmt.Errorf("Nincs kiválasztott mappa")
+	}
+	ctx, cancel := context.WithCancel(d.ctx)
+	d.backupMu.Lock()
+	d.cancelBackup = cancel
+	d.backupMu.Unlock()
+	defer func() {
+		cancel()
+		d.backupMu.Lock()
+		d.cancelBackup = nil
+		d.backupMu.Unlock()
+	}()
+	return d.current.Backup(ctx, dir, downloadLimit(), func(done, total int) {
+		runtime.EventsEmit(d.ctx, "backup:progress", done, total)
+	})
 }
 
 func (d *Desktop) CloudFiles(ids []int) (out []int, opErr error) {
@@ -444,7 +520,7 @@ func (d *Desktop) DeleteFolders(ids []int) (out int, opErr error) {
 		}
 		answer, err := runtime.MessageDialog(d.ctx, runtime.MessageDialogOptions{
 			Type: runtime.QuestionDialog, Title: language.Text("Delete folders", "Mappák törlése"),
-			Message:       fmt.Sprintf(language.Text("Selected folders: %d. Non-empty folders: %d.\n\n%s\n\nPermanently delete all selected folders, including their files and subfolders? This cannot be undone.", "Kijelölt mappák: %d. Ebből %d nem üres.\n\n%s\n\nVégleg törlöd a teljes kijelölést az összes fájllal és almappával együtt? A törlés nem vonható vissza."), len(paths), nonempty, list),
+			Message:       fmt.Sprintf(language.Text("Selected folders: %d. Non-empty folders: %d.\n\n%s\n\nMove all selected folders, including their files and subfolders, to the Recycle Bin?", "Kijelölt mappák: %d. Ebből %d nem üres.\n\n%s\n\nLomtárba helyezed a teljes kijelölést az összes fájllal és almappával együtt?"), len(paths), nonempty, list),
 			DefaultButton: "No", CancelButton: "No",
 		})
 		return answer == "Yes", err
@@ -472,6 +548,36 @@ func explore(path string) error {
 		return err
 	}
 	return winapi.ShellExecute(0, winapi.StringToUTF16Ptr("explore"), folder, nil, nil, winapi.SW_SHOWNORMAL)
+}
+
+func (d *Desktop) BeginAnalysis(id int, expected string) (organizer.AnalysisSource, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.analysis.Close()
+	p, source, err := d.current.PrepareAnalysis(id, expected)
+	d.analysis = p
+	return source, err
+}
+
+func (d *Desktop) EndAnalysis(url string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.analysis != nil && d.analysis.Info.URL == url {
+		d.analysis.Close()
+		d.analysis = nil
+	}
+}
+
+func (d *Desktop) SaveAnalysis(url, bpm, key string) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.analysis == nil || d.analysis.Info.URL != url {
+		return fmt.Errorf("Az előnézet lejárt")
+	}
+	p := d.analysis
+	d.analysis = nil
+	p.Close()
+	return d.current.SaveAnalysis(p, bpm, key)
 }
 
 func (d *Desktop) PlayTrack(id int, expected string) (out organizer.PlaybackInfo, opErr error) {
@@ -560,9 +666,15 @@ func main() {
 		BackgroundColour: options.NewRGB(16, 19, 25),
 		AssetServer:      &assetserver.Options{Assets: web},
 		Windows:          &windows.Options{Theme: windows.Dark},
-		OnShutdown:       func(context.Context) { d.spotify.Cancel(); d.CancelDownloads(); d.StopPlayback() },
-		OnStartup:        func(ctx context.Context) { d.ctx = ctx },
-		Bind:             []interface{}{d},
+		OnShutdown: func(context.Context) {
+			d.spotify.Cancel()
+			d.sdk.close()
+			d.CancelBackup()
+			d.CancelDownloads()
+			d.StopPlayback()
+		},
+		OnStartup: func(ctx context.Context) { d.ctx = ctx },
+		Bind:      []interface{}{d},
 	})
 	if err != nil {
 		applog.Error.Print(err)

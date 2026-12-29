@@ -285,3 +285,30 @@ func TestTrackPairing(t *testing.T) {
 		t.Fatal("stale pairing")
 	}
 }
+
+func TestPlaylistSort(t *testing.T) {
+	testPreferences(t)
+	c := &Catalog{}
+	lists, err := c.ChangePlaylist("create", "", "Sort", -1)
+	if err != nil || lists[0].Sort != "filename" {
+		t.Fatal(lists, err)
+	}
+	id := lists[0].ID
+	if _, err = c.ChangePlaylist("sort", id, "spotify", -1); err == nil {
+		t.Fatal("unlinked Spotify sort")
+	}
+	if _, err = c.ChangePlaylist("spotify", id, "https://open.spotify.com/playlist/0123456789ABCDEFGHIJKL", -1); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = c.ChangePlaylist("sort", id, "spotify", -1); err != nil {
+		t.Fatal(err)
+	}
+	lists, err = Playlists()
+	if err != nil || lists[0].Sort != "spotify" {
+		t.Fatal(lists, err)
+	}
+	lists, err = c.ChangePlaylist("unlinkSpotify", id, "", -1)
+	if err != nil || lists[0].Sort != "filename" {
+		t.Fatal(lists, err)
+	}
+}

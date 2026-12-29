@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { cx, size } from "../lib/format.js";
 import { useTrackDrag } from "./useTrackDrag.js";
-import { playlistColumns } from "../lib/playlists.js";
+import { playlistColumns, spotifyWebURL } from "../lib/playlists.js";
 import { cleanName, columns } from "../lib/catalog.js";
 
 const mixLabels = {
@@ -159,6 +159,26 @@ export function Grid({
           onContextMenu={(event) => event.stopPropagation()}
         />
       );
+    if (k === "Ext" && spotifyWebURL(e)) {
+      const label = tr("Lejátszás a Spotifyon");
+      return (
+        <button
+          className="spotify-source"
+          title={label}
+          aria-label={label + " · " + e.Title}
+          onPointerDown={(event) => event.stopPropagation()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+          }}
+          onDoubleClick={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            if (event.detail < 2) activate(e);
+          }}
+        >
+          <SpotifyIcon />
+        </button>
+      );
+    }
     if ((e.Spotify || e.remoteTrack) && k === "Ext")
       return (
         <span className="flex items-center gap-1">

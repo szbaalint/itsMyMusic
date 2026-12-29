@@ -48,9 +48,15 @@ import {
   searchEntries,
   spotifySearchQuery,
 } from "./lib/catalog.js";
+import { AudioAnalysis } from "./components/AudioAnalysis.jsx";
+import { canAnalyze } from "./lib/localAnalysis.js";
+import { Backup } from "./components/Backup.jsx";
 import { Brand, IconButton } from "./components/Brand.jsx";
+import { PlaylistExport } from "./components/PlaylistExport.jsx";
 import { PlaylistPanel, PlaylistPicker } from "./components/Playlists.jsx";
 import {
+  spotifyWebURL,
+  sortPlaylist,
   playlistColumns,
   playlistContent,
   filterPlaylist,
@@ -171,6 +177,8 @@ export function App() {
     () => playlistContent(selectedList, lib?.rows ?? [], remote),
     [selectedList, lib, remote],
   );
+  const [analysisEntry, setAnalysisEntry] = useState(null);
+  const [exportList, setExportList] = useState(null);
   const [pairing, setPairing] = useState(null);
   function saveLinks(song, locals) {
     return changePlaylist(
@@ -226,11 +234,10 @@ export function App() {
   }
   async function moveTrack(entry, { action, target }) {
     try {
-      if (link) {
-        const order = reorderMixed(selectedList, remote, entry, target, action);
-        await changePlaylist("order", playlistID, JSON.stringify(order));
-      } else
-        await changePlaylist(action, playlistID, trackPath(target), entry.ID);
+      const order = reorderMixed(
+        selectedList, remote, entry, target, action, sortedRows,
+      );
+      await changePlaylist("order", playlistID, JSON.stringify(order));
       select(entry.ID);
     } catch (error) {
       setNotice(message(String(error)));
@@ -314,7 +321,12 @@ export function App() {
   }, [lib, busy, scopeKey]);
   const sortedRows = useMemo(() => {
     if (!dir) return [];
-    if (playingList) return pairedRows(available, selectedList.TrackLinks);
+    if (playingList)
+      return sortPlaylist(
+        pairedRows(available, selectedList.TrackLinks),
+        selectedList.Sort,
+        remote,
+      );
     const [field, direction] = sort;
     const value = (e) =>
       field === "InitialKey"
@@ -335,6 +347,7 @@ export function App() {
     selectedList,
     playingList ? revision : 0,
     available,
+    remote,
     results,
     hits,
     locale,
@@ -453,12 +466,20 @@ export function App() {
   }
   // Folders use the default actions of the menu.
   function contextActions({ entry, ids }) {
-    if (entry.Spotify) return linkActions(entry);
+    if (entry.Spotify) {
+      const actions = linkActions(entry);
+      if (spotifyWebURL(entry))
+        actions.unshift([tr("Lejátszás a Spotifyon"), Play, () => playTrack(entry)]);
+      return actions;
+    }
     if (!entry.Audio) return undefined;
     if (ids.length > 1) return [];
     const actions = entry.remoteTrack ? linkActions(entry) : [];
     if (playable(entry))
       actions.push([tr("Lejátszás"), Play, () => playTrack(entry)]);
+    const local = (entry.locals ?? [entry]).find(canAnalyze);
+    if (local)
+      actions.push([tr("BPM és hangnem elemzése"), WandSparkles, () => setAnalysisEntry(local)]);
     actions.push([tr("Részletek"), Info, () => inspect(entry)]);
     return actions;
   }
@@ -561,6 +582,14 @@ export function App() {
       .catch((e) => setNotice(message(String(e))));
   }
   async function playTrack(row, audition = false) {
+    if (row?.Spotify) {
+      const url = spotifyWebURL(row);
+      if (!url) return setNotice(tr("Ez a szám nem érhető el a Spotify Web Playerben."));
+      if (track) closePlayer();
+      setSide(true);
+      setTrack({ entry: row, spotifyURL: url, key: ++playbackRequest.current });
+      return;
+    }
     const entry = playable(row);
     if (!entry) return inspect(row);
     const key = ++playbackRequest.current;
@@ -825,6 +854,9 @@ export function App() {
             searchRef.current.select();
             break;
           case "enter":
+            if (!multiple && !e.repeat && item?.Spotify) playTrack(item);
+            else if (!multiple) activate(item);
+            break;
           case "arrowright":
             if (!multiple) activate(item);
             break;
@@ -868,6 +900,7 @@ export function App() {
   }
   const settingsButton = (
     <div className="flex items-center gap-2">
+      {lib && <Backup key={lib.Root} library={lib} disabled={!!busy} />}
       {updateVersion && (
         <button
           className="primary whitespace-nowrap"
@@ -1168,6 +1201,36 @@ export function App() {
                                 (remote?.length ?? 0),
                             )}
                           </strong>
+                          <select
+                            className="playlist-sort"
+                            aria-label={tr("Rendezés")}
+                            value={selectedList.Sort || "filename"}
+                            onChange={(e) =>
+                              changePlaylist("sort", playlistID, e.target.value)
+                                .catch((error) => setNotice(message(String(error))))
+                            }
+                          >
+                            {selectedList.Sort === "manual" && (
+                              <option value="manual">{tr("Kézi sorrend")}</option>
+                            )}
+                            <option value="filename">{tr("Fájlnév szerint")}</option>
+                            {link && (
+                              <option value="spotify">{tr("Spotify-lista sorrendje")}</option>
+                            )}
+                          </select>
+                          <button
+                            disabled={!!link && (spotify?.link !== link || spotify.loading)}
+                            onClick={() => setExportList({
+                              id: playlistID,
+                              name: selectedList.Name,
+                              rows: sortedRows,
+                              missing: missing.length,
+                              offline: !!link && !remote,
+                            })}
+                          >
+                            <Download />
+                            {tr("Export")}
+                          </button>
                           <SpotifyLink
                             key={selectedList.ID}
                             list={selectedList}
@@ -1446,6 +1509,29 @@ export function App() {
           }
         />
       )}
+      {analysisEntry && (
+        <AudioAnalysis
+          jobs={[{ entry: analysisEntry }]}
+          close={(values) => {
+            if (values) {
+              Object.assign(analysisEntry, values);
+              setRevision((n) => n + 1);
+              setNotice(tr("A kijelölt címkék mentése sikerült."));
+            }
+            setAnalysisEntry(null);
+          }}
+        />
+      )}
+      {exportList && (
+        <PlaylistExport
+          snapshot={exportList}
+          save={(...args) => api().ExportPlaylist(...args)}
+          close={(path) => {
+            setExportList(null);
+            if (path) setNotice(tr("Exportálva:") + " " + path);
+          }}
+        />
+      )}
       {pairing && (
         <TrackLinks
           entry={pairing}
@@ -1490,7 +1576,10 @@ export function App() {
             setLanguage(language);
             recheckUpdates((n) => n + 1);
           }}
-          onSpotifyChange={() => refreshSpotify((n) => n + 1)}
+          onSpotifyChange={() => {
+            if (track?.spotifyURL) closePlayer();
+            refreshSpotify((n) => n + 1);
+          }}
         />
       )}
       {menu && menu !== "settings" && (

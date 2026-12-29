@@ -33,7 +33,7 @@ export function ProposalTree({ plan, root, choose }) {
       {!!plan.Removed?.length && (
         <details className="removals">
           <summary>
-            {tr("Áthelyezés után törlendő források (")}
+            {tr("Áthelyezés után Lomtárba kerülő források (")}
             {count(plan.Removed.length)})
           </summary>
           {plan.Removed.map((path) => (

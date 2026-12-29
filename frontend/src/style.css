@@ -705,6 +705,11 @@ input {
 .light .folder-flag:hover svg {
   color: #128342;
 }
+.playlist-sort {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.playlist-sort,
 .folder-filter select {
   background: var(--bg);
   color: var(--fg);

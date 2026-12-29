@@ -8,6 +8,14 @@ export function sortedLists(lists, order) {
   );
 }
 
+// The playlist ID includes an occurrence number for repeated tracks.
+// Only link real track IDs, never local URIs or unavailable placeholders.
+export function spotifyWebURL(row) {
+  if (!row?.Spotify) return null;
+  const match = /^spotify:(?:spotify:track:)?([a-zA-Z0-9]{22}):[1-9]\d*$/.exec(row.ID);
+  return match ? "https://open.spotify.com/track/" + match[1] : null;
+}
+
 export function trackPath(entry) {
   return entry.Folder.replace(/[\\/]$/, "") + "\\" + entry.Name;
 }
@@ -41,6 +49,17 @@ export function playlistContent(list, rows, remote = null) {
     }
   }
   return { available, missing };
+}
+
+export function sortPlaylist(rows, mode, remote) {
+  if (mode === "manual") return rows;
+  const positions = new Map(
+    mode === "spotify" ? remote?.map((song, i) => [song.ID, i]) : [],
+  );
+  const rank = (row) => positions.get(row.remoteTrack?.ID ?? row.ID) ?? positions.size;
+  return [...rows].sort(
+    (a, b) => rank(a) - rank(b) || collate.compare(a.Name, b.Name),
+  );
 }
 
 export function filterPlaylist(rows, query) {
@@ -99,7 +118,7 @@ export function mixedKeys(list, remote) {
   return ordered.concat([...keys.values()]);
 }
 
-export function reorderMixed(list, remote, source, target, action) {
+export function reorderMixed(list, remote, source, target, action, rows) {
   const order = mixedKeys(list, remote);
   const identity = (value) =>
     value.startsWith("spotify:") ? value : key(value);
@@ -109,6 +128,15 @@ export function reorderMixed(list, remote, source, target, action) {
         ? [row.remoteTrack.ID, ...row.locals.map((r) => key(trackPath(r)))]
         : [row.Spotify ? row.ID : key(trackPath(row))],
     );
+  // Start a manual move from the displayed order, keeping unavailable keys.
+  if (rows) {
+    const ranks = new Map();
+    rows.forEach((row, i) => {
+      for (const id of members(row)) ranks.set(id, i);
+    });
+    const rank = (path) => ranks.get(identity(path)) ?? rows.length;
+    order.sort((a, b) => rank(a) - rank(b));
+  }
   const moving = members(source),
     anchor = members(target);
   const moved = order.filter((v) => moving.has(identity(v)));

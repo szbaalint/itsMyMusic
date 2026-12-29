@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   sortedLists,
+  sortPlaylist,
   trackPath,
   mixedKeys,
   reorderMixed,
@@ -135,4 +136,15 @@ test("playlist filter uses only artist, title and album and keeps order", () => 
   assert.deepEqual(filterPlaylist(rows, "art sky"), [a]);
   assert.deepEqual(filterPlaylist(rows, "hidden"), []);
   assert.equal(rows.length, 3);
+});
+
+test("automatic sorting respects paired positions and leaves source rows intact", () => {
+  const song = { ID: "spotify:a", Name: "Z", Spotify: true };
+  const paired = { Name: "B", remoteTrack: { ID: "spotify:b" } };
+  const local = { Name: "A" };
+  const rows = [paired, local, song];
+  const remote = [song, paired.remoteTrack];
+  assert.deepEqual(sortPlaylist(rows), [local, paired, song]);
+  assert.deepEqual(sortPlaylist(rows, "spotify", remote), [song, paired, local]);
+  assert.deepEqual(sortPlaylist(rows, "manual"), [paired, local, song]);
 });

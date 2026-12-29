@@ -27,6 +27,7 @@ type Playback struct {
 	stat        os.FileInfo
 	mime, route string
 	server      *http.Server
+	analysis    *TagReview
 }
 
 var openPlaybackFile = os.Open
@@ -35,6 +36,10 @@ var previewTypes = map[string]string{".mp3": "audio/mpeg", ".flac": "audio/flac"
 
 // Open only a catalog entry, never a path supplied by the browser.
 func (c *Catalog) PreparePlayback(id int, expected string) (*Playback, error) {
+	return c.prepareAudio(id, expected, false)
+}
+
+func (c *Catalog) prepareAudio(id int, expected string, analysis bool) (*Playback, error) {
 	if c == nil || id < 0 || id >= len(c.paths) || c.paths[id] != expected {
 		return nil, fmt.Errorf("A katalógus megváltozott. Válaszd ki újra a számot.")
 	}
@@ -77,14 +82,12 @@ func (c *Catalog) PreparePlayback(id int, expected string) (*Playback, error) {
 			return nil, err
 		}
 	}
-	report := metadata.Inspect(f, path)
-	return &Playback{
-		file: f, content: content, size: size, stat: stat, mime: mime, route: "/" + hex.EncodeToString(token[:]),
-		Info: PlaybackInfo{
-			Artist: report.Tags.Artist, Title: report.Tags.Title,
-			Cover: report.Cover, Availability: availability(path, nil),
-		},
-	}, nil
+	p := &Playback{file: f, content: content, size: size, stat: stat, mime: mime, route: "/" + hex.EncodeToString(token[:])}
+	if !analysis {
+		report := metadata.Inspect(f, path)
+		p.Info = PlaybackInfo{Artist: report.Tags.Artist, Title: report.Tags.Title, Cover: report.Cover, Availability: availability(path, nil)}
+	}
+	return p, nil
 }
 
 // WebView2 buffers Wails asset responses. Serve only this track over loopback
@@ -105,6 +108,9 @@ func (p *Playback) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if p.analysis != nil {
+		w.Header().Set("Access-Control-Allow-Origin", "http://wails.localhost")
+	}
 	w.Header().Set("Content-Type", p.mime)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -119,4 +125,53 @@ func (p *Playback) Close() {
 		p.server.Close()
 	}
 	p.file.Close()
+}
+
+// Analysis uses an independent, short-lived loopback stream. Keep the original
+// file identity for the same stale-file checks used in the tag editor.
+type AnalysisSource struct{ URL, BPM, InitialKey string }
+
+func (c *Catalog) PrepareAnalysis(id int, expected string) (*Playback, AnalysisSource, error) {
+	var source AnalysisSource
+	path, err := c.trackPath(id)
+	if err != nil || path != expected {
+		return nil, source, fmt.Errorf("A katalógus megváltozott. Válaszd ki újra a számot.")
+	}
+	if availability(path, nil) == cloud {
+		return nil, source, fmt.Errorf("Az elemzés előtt töltsd le a fájlt a felhőből.")
+	}
+	p, err := c.prepareAudio(id, expected, true)
+	if err != nil {
+		return nil, source, err
+	}
+	tags, _ := metadata.Read(path)
+	if err = metadata.Supplement(path, &tags); err != nil {
+		p.Close()
+		return nil, source, err
+	}
+	p.analysis = &TagReview{ID: id, original: p.stat, Tags: tags}
+	if err = p.Start(); err != nil {
+		p.Close()
+		return nil, source, err
+	}
+	return p, AnalysisSource{p.Info.URL, tags.BPM, tags.InitialKey}, nil
+}
+
+func (c *Catalog) SaveAnalysis(p *Playback, bpm, key string) error {
+	row := *p.analysis
+	if path, err := c.trackPath(row.ID); err != nil || path != p.file.Name() {
+		return fmt.Errorf("A katalógus megváltozott. Válaszd ki újra a számot.")
+	}
+	row.Suggestions = map[string]metadata.Suggestion{}
+	for field, value := range map[string]string{"BPM": bpm, "InitialKey": key} {
+		if value != "" {
+			if err := row.Tags.Edit(row.Suggestions, field, value); err != nil {
+				return err
+			}
+		}
+	}
+	if len(row.Suggestions) == 0 {
+		return nil
+	}
+	return c.saveTags(row)
 }

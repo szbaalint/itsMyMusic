@@ -57,6 +57,7 @@ type Client struct {
 	store   Store
 	http    *http.Client
 	access  string
+	scopes  string
 	expires time.Time
 	cancel  context.CancelFunc
 }
@@ -107,7 +108,7 @@ func authorizeURL(state, verifier string) string {
 		"state":                 {state},
 		"code_challenge_method": {"S256"},
 		"code_challenge":        {base64.RawURLEncoding.EncodeToString(sum[:])},
-		"scope":                 {"playlist-read-private playlist-read-collaborative"},
+		"scope":                 {"playlist-read-private playlist-read-collaborative streaming user-read-email user-read-private user-modify-playback-state"},
 	}
 	return accounts + "/authorize?" + params.Encode()
 }
@@ -199,6 +200,7 @@ func (c *Client) Login(parent context.Context, open func(string) error) error {
 
 type tokenResponse struct {
 	Access  string `json:"access_token"`
+	Scope   string `json:"scope"`
 	Refresh string `json:"refresh_token"`
 	Expires int    `json:"expires_in"`
 }
@@ -242,6 +244,7 @@ func (c *Client) accept(cred credentials, tok tokenResponse) error {
 		}
 	}
 	c.access = tok.Access
+	c.scopes = tok.Scope
 	c.expires = time.Now().Add(time.Duration(tok.Expires) * time.Second)
 	return nil
 }
@@ -273,4 +276,25 @@ func (c *Client) token(ctx context.Context, rejected string) (string, error) {
 		return "", err
 	}
 	return c.access, nil
+}
+
+// Only short-lived access tokens are passed to the official Web Playback SDK.
+func (c *Client) PlaybackToken(ctx context.Context) (string, error) {
+	token, err := c.token(ctx, "")
+	if err != nil {
+		return "", err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if token != c.access {
+		return "", ErrLogin
+	}
+	if c.scopes != "" {
+		for _, scope := range []string{"streaming", "user-modify-playback-state"} {
+			if !strings.Contains(" "+c.scopes+" ", " "+scope+" ") {
+				return "", errors.New("A lejátszáshoz jelentkezz ki, majd kapcsold össze újra a Spotify-fiókodat a Beállításokban.")
+			}
+		}
+	}
+	return token, nil
 }

@@ -99,3 +99,42 @@ func waveFixture(samples []byte) []byte {
 	binary.LittleEndian.PutUint32(data[40:], uint32(len(samples)))
 	return data
 }
+
+func TestAnalysisTagSelection(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "test.mp3")
+	sampleTrack(t, path)
+	if err := taglib.WriteTags(path, map[string][]string{"BPM": {"137"}, "GENRE": {"Test"}}, 0); err != nil {
+		t.Fatal(err)
+	}
+	c, err := ScanCatalog(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, source, err := c.PrepareAnalysis(1, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Close()
+	if source.BPM != "137" || source.URL == "" {
+		t.Fatal(source)
+	}
+	if err = c.SaveAnalysis(p, "", "Am"); err != nil {
+		t.Fatal(err)
+	}
+	tags, err := taglib.ReadTags(path)
+	if err != nil || tags["BPM"][0] != "137" || tags["GENRE"][0] != "Test" || tags["INITIALKEY"][0] != "Am" {
+		t.Fatal(tags, err)
+	}
+	p, _, err = c.PrepareAnalysis(1, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Close()
+	if err = os.WriteFile(path, []byte("changed"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = c.SaveAnalysis(p, "128", ""); err == nil {
+		t.Fatal("overwrote changed file")
+	}
+}

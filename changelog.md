@@ -2,6 +2,13 @@
 
 ## 0.3.3
 
+- Estimate BPM and key offline for local MP3, WAV and FLAC files. Compare and save individual tags from the context menu or fill missing values in the Edit Tags preview.
+- Try Spotify-only tracks in the mini player with Spotify Premium. Reconnect your account for playback permissions. Opening the track in your browser remains available.
+- Back up the entire collection to a timestamped ZIP from the header. Preview the estimated size, download cloud-only files automatically and see when each collection was last backed up.
+- Export asks before replacing an existing playlist. Replaced playlists, deleted folders and redundant audio files go to the Windows Recycle Bin.
+- Export playlists in their current order to M3U or Traktor NML. Choose audio versions and optionally copy files to the destination folder or USB drive. Spotify-only tracks are flagged and skipped.
+- Playlists now sort by file name by default. Choose Spotify order in a linked playlist’s header or drag tracks to save a manual order. Each playlist remembers its own setting.
+
 - The Windows executable, title bar, and start page now share the same app icon.
 - Available updates now appear as a highlighted button with the new version number.
 - Opening Optimize from the header or context menu selects all subfolders of each selected folder. Uncheck and recheck the parent to select it alone.

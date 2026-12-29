@@ -134,7 +134,7 @@ export function ConflictDialog({
               {Keep > 0 && (
                 <div className="discard-warning">
                   {tr(
-                    "A többi változat a sikeres áthelyezés után végleg törlődik.",
+                    "A többi változat a sikeres áthelyezés után a Lomtárba kerül.",
                   )}
                 </div>
               )}

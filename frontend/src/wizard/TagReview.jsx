@@ -1,4 +1,6 @@
 import { tr, message } from "../i18n.js";
+import { AudioAnalysis } from "../components/AudioAnalysis.jsx";
+import { canAnalyze, missingFields } from "../lib/localAnalysis.js";
 import { camelot } from "../lib/camelot.js";
 import { FolderOpen, Undo2 } from "lucide-react";
 import { hasChanges, reviewGroups } from "../lib/tagReview.js";
@@ -21,6 +23,7 @@ const tagColumns = () => [
 
 export function TagReview({ rows, lib, onEdit, onReset, onOpenFolder, pending }) {
   const columns = tagColumns();
+  const [jobs, setJobs] = useState(null);
   const [edit, setEdit] = useState(null);
   const input = useRef(null);
   const committing = useRef(false);
@@ -74,6 +77,12 @@ export function TagReview({ rows, lib, onEdit, onReset, onOpenFolder, pending })
   const lists = useMemo(() => reviewGroups(rows), [rows]);
   const writable = lists.update;
   const visible = lists[filter];
+  const candidates = useMemo(() => visible.flatMap((row) => {
+    const entry = lib.rows[row.ID];
+    if (row.Warning || !canAnalyze(entry)) return [];
+    const fields = missingFields(row);
+    return fields.length ? [{ entry, fields }] : [];
+  }), [visible, lib]);
   const groups = new Map();
   for (const row of visible) {
     const parent = lib.rows[row.ID].Parent;
@@ -131,7 +140,16 @@ export function TagReview({ rows, lib, onEdit, onReset, onOpenFolder, pending })
             <strong>{count(lists[key].length)}</strong>
           </button>
         ))}
+        <button
+          type="button"
+          className="ml-auto"
+          disabled={pending || !!edit || !candidates.length}
+          onClick={() => setJobs(candidates)}
+        >
+          {tr("Hiányzó BPM és hangnem elemzése")} ({count(candidates.length)})
+        </button>
       </div>
+      {jobs && <AudioAnalysis jobs={jobs} apply={onEdit} close={() => setJobs(null)} />}
       <div className="tag-review" key={filter}>
         <table>
           <thead>

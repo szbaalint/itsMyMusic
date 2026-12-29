@@ -21,7 +21,7 @@ func SpotifyPlaylistID(link string) string {
 func (list *Playlist) reorder(value string) error {
 	var order []string
 	invalid := errors.New("A lista megváltozott. Nyisd meg újra a rendezéshez.")
-	if list.SpotifyURL == "" || json.Unmarshal([]byte(value), &order) != nil {
+	if json.Unmarshal([]byte(value), &order) != nil || order == nil {
 		return invalid
 	}
 	local := map[string]string{}
@@ -32,7 +32,7 @@ func (list *Playlist) reorder(value string) error {
 	seen := map[string]bool{}
 	for i, key := range order {
 		if strings.HasPrefix(key, "spotify:") {
-			if seen[key] {
+			if list.SpotifyURL == "" || seen[key] {
 				return invalid
 			}
 			seen[key] = true
@@ -50,7 +50,9 @@ func (list *Playlist) reorder(value string) error {
 		return invalid
 	}
 	list.Tracks = tracks
-	list.Order = order
+	if list.SpotifyURL != "" {
+		list.Order = order
+	}
 	return nil
 }
 

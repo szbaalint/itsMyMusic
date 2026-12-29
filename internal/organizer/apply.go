@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"syscall"
 )
 
 // Reject links in both the current and proposed folder hierarchy.
@@ -157,7 +156,7 @@ func (p *Plan) apply(destinations map[string]bool, moved map[string]string) (res
 				return
 			}
 			path := filepath.Join(p.root, extra.Source)
-			if err := os.Remove(path); err != nil {
+			if err := recycle(path); err != nil {
 				result.Error = err.Error()
 				return
 			}
@@ -171,8 +170,7 @@ func (p *Plan) apply(destinations map[string]bool, moved map[string]string) (res
 	return
 }
 
-// Only consider the immediate parents of files actually moved. Rmdir also
-// refuses a directory that gained a file after our emptiness check.
+// Only consider the immediate parents of files actually moved.
 func removeEmptySources(root string, sources map[string]bool) string {
 	dirs := make([]string, 0, len(sources))
 	for dir := range sources {
@@ -191,7 +189,7 @@ func removeEmptySources(root string, sources map[string]bool) string {
 		path := filepath.Join(root, dir)
 		entries, err := os.ReadDir(path)
 		if err == nil && len(entries) == 0 {
-			err = syscall.Rmdir(path)
+			err = recycle(path)
 		}
 		if err != nil && !os.IsNotExist(err) {
 			warnings = append(warnings, fmt.Sprintf("A mappa megmaradt (%s): %v", dir, err))

@@ -2,6 +2,8 @@ import { tr } from "../i18n.js";
 import React, { useEffect, useRef, useState } from "react";
 import { Disc3, Play, Pause, LoaderCircle, X } from "lucide-react";
 import { IconButton } from "./Brand.jsx";
+import { useSpotifyPlayer } from "./useSpotifyPlayer.js";
+import { SpotifyIcon } from "./SpotifyLink.jsx";
 import "./player.css";
 
 export function playable(entry) {
@@ -17,12 +19,21 @@ function clock(seconds) {
 
 export function Player({ track, close }) {
   const audio = useRef(null);
-  const [playing, setPlaying] = useState(false);
-  const [duration, setDuration] = useState(0);
-  const [position, setPosition] = useState(0);
-  const [error, setError] = useState("");
+  const [localPlaying, setPlaying] = useState(false);
+  const [localDuration, setDuration] = useState(0);
+  const [localPosition, setPosition] = useState(0);
+  const [localError, setError] = useState("");
   const [noCover, setNoCover] = useState(false);
-  const { entry, info } = track;
+  const { entry, info, spotifyURL } = track;
+  const sdk = useSpotifyPlayer(spotifyURL);
+  const playing = spotifyURL ? sdk.playing : localPlaying;
+  const position = spotifyURL ? sdk.position || 0 : localPosition;
+  const duration = spotifyURL ? sdk.duration || 0 : localDuration;
+  const error = track.error || (spotifyURL ? sdk.error : localError);
+  const cover = spotifyURL ? sdk.cover : info?.Cover;
+  const ready = spotifyURL
+    ? sdk.blocked || sdk.playing !== undefined
+    : !!info?.URL;
   const name = entry.Name.replace(/\.[^.]+$/, "")
     .replace(/^\[\d{1,2}[AB]\]\s*\[[\d.,]+BPM\]\s*/i, "")
     .replace(/^\d{1,3}[.)]\s*/, "");
@@ -76,9 +87,9 @@ export function Player({ track, close }) {
         }}
       />
       <div className="player-meta">
-        {info?.Cover && !noCover ? (
+        {cover && !noCover ? (
           <img
-            src={info.Cover}
+            src={cover}
             alt={tr("Albumborító")}
             onError={() => setNoCover(true)}
           />
@@ -95,10 +106,16 @@ export function Player({ track, close }) {
       </div>
       <div className="player-controls">
         <IconButton
-          icon={!info && !track.error ? LoaderCircle : playing ? Pause : Play}
+          icon={!ready && !error ? LoaderCircle : playing ? Pause : Play}
           label={playing ? tr("Szünet") : tr("Lejátszás")}
-          disabled={!info?.URL}
-          onClick={() => (playing ? audio.current.pause() : play())}
+          disabled={!ready}
+          onClick={() =>
+            spotifyURL
+              ? sdk.command("toggle")
+              : playing
+                ? audio.current.pause()
+                : play()
+          }
         />
         <div>
           <input
@@ -112,6 +129,7 @@ export function Player({ track, close }) {
             aria-valuetext={clock(position)}
             onChange={(event) => {
               const seconds = Number(event.target.value);
+              if (spotifyURL) return sdk.command("seek", seconds);
               audio.current.currentTime = seconds;
               setPosition(seconds);
             }}
@@ -122,10 +140,24 @@ export function Player({ track, close }) {
           </div>
         </div>
       </div>
-      {track.error || error ? (
-        <p role="alert">{track.error || error}</p>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : sdk.blocked ? (
+        <p role="status">{tr("Indításhoz kattints a lejátszásra.")}</p>
       ) : (
-        !info && <p role="status">{tr("Betöltés…")}</p>
+        !ready && <p role="status">{tr("Betöltés…")}</p>
+      )}
+      {spotifyURL && (
+        <button
+          className="mt-1"
+          title={tr("Megnyitás a Spotify Web Playerben")}
+          onClick={() => {
+            close();
+            window.runtime.BrowserOpenURL(spotifyURL);
+          }}
+        >
+          <SpotifyIcon /> {tr("Megnyitás böngészőben")}
+        </button>
       )}
     </div>
   );
